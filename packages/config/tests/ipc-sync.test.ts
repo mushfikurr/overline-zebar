@@ -3,7 +3,7 @@ import { expect, it, vi } from 'vitest';
 import { STORAGE_KEY, flush, v1Fixture } from './helpers';
 import { tauriEmit, tauriListen, tauriUnlisten } from './mocks/zebar';
 import { useConfigSync } from '../src/ipc/hooks/useConfigSync';
-import { useRootConfigStore } from '../src/store';
+import { stateData, useRootConfigStore } from '../src/store';
 
 it('ignores own events and applies remote configs without persisting or emitting', async () => {
   vi.clearAllMocks();
@@ -43,4 +43,36 @@ it('ignores own events and applies remote configs without persisting or emitting
   } finally {
     write.mockRestore();
   }
+});
+
+it('applies each remote change exactly once and skips redundant applies', async () => {
+  vi.clearAllMocks();
+  localStorage.setItem(
+    STORAGE_KEY,
+    JSON.stringify(stateData(useRootConfigStore.getState()))
+  );
+  const { unmount } = renderHook(useConfigSync);
+  const notified = vi.fn();
+  const unsubscribe = useRootConfigStore.subscribe(notified);
+  await flush(2);
+  expect(notified).toHaveBeenCalledTimes(0);
+
+  const listen = tauriListen.mock.calls[0][1];
+  const remote = { source: 'v2', from: 'other-window' };
+  const changed = v1Fixture((config) => {
+    config.app.radius = '5rem';
+  });
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(changed));
+
+  act(() => listen({ event: 'config-changed', id: 0, payload: remote }));
+  expect(notified).toHaveBeenCalledTimes(1);
+  expect(useRootConfigStore.getState().app.radius).toBe('5rem');
+  const applied = useRootConfigStore.getState();
+
+  act(() => listen({ event: 'config-changed', id: 0, payload: remote }));
+  expect(notified).toHaveBeenCalledTimes(1);
+  expect(useRootConfigStore.getState()).toBe(applied);
+
+  unsubscribe();
+  unmount();
 });

@@ -1,9 +1,11 @@
 import { useEffect } from 'react';
 import * as zebar from 'zebar';
+import fastDeepEqual from 'fast-deep-equal/es6/index.js';
 import {
   STORAGE_KEY,
   hydrateRootConfig,
   isOwnEvent,
+  stateData,
   useRootConfigStore,
 } from '../../store';
 import { logger } from '../../utils/logger';
@@ -13,6 +15,8 @@ export function useConfigSync() {
     let alive = true;
     const applyRemote = () => {
       const { config } = hydrateRootConfig();
+      const current = useRootConfigStore.getState();
+      if (fastDeepEqual(stateData(current), config)) return;
       useRootConfigStore.setState(config);
     };
     const unlisten = zebar
