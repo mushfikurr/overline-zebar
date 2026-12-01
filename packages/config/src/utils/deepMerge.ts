@@ -11,39 +11,25 @@ export function deepMerge<T extends object>(target: T, source: Partial<T>): T {
       const targetValue = target[key as keyof T];
 
       if (Array.isArray(targetValue) && Array.isArray(sourceValue)) {
-        const mergedArray = [...targetValue];
-        (sourceValue as unknown[]).forEach((sourceItem) => {
-          // Ensure items being compared have an 'id' property before trying to access it
+        const mergedArray: unknown[] = [];
+        sourceValue.forEach((sourceItem) => {
           if (
             isObject(sourceItem) &&
             'id' in sourceItem &&
             typeof sourceItem.id === 'string'
           ) {
-            const existingItemIndex = (mergedArray as unknown[]).findIndex(
+            const targetItem = targetValue.find(
               (targetItem) =>
                 isObject(targetItem) &&
                 'id' in targetItem &&
                 targetItem.id === sourceItem.id
             );
-
-            if (existingItemIndex !== -1) {
-              const targetItem = mergedArray[existingItemIndex];
-              // Both items must be objects to be merged
-              if (isObject(targetItem) && isObject(sourceItem)) {
-                mergedArray[existingItemIndex] = deepMerge(
-                  targetItem,
-                  sourceItem
-                );
-              } else {
-                // Otherwise, just replace the item
-                mergedArray[existingItemIndex] = sourceItem;
-              }
+            if (isObject(targetItem)) {
+              mergedArray.push(deepMerge(targetItem, sourceItem));
             } else {
               mergedArray.push(sourceItem);
             }
           } else {
-            // If the source item doesn't have an ID, just add it to the array.
-            // This handles merging arrays of primitives or objects without IDs.
             mergedArray.push(sourceItem);
           }
         });

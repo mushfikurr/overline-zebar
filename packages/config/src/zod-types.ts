@@ -14,7 +14,10 @@ export const LabelColorSchema = z.union([
   z.literal('--text'),
 ]);
 
-export const BaseWidgetSettingsSchema = z.object({});
+export const BaseWidgetSettingsSchema = z.object({
+  isVisible: z.boolean().optional(),
+  alwaysOn: z.boolean().optional(),
+});
 
 export const ThresholdSchema = z.object({
   id: z.string(),
@@ -81,7 +84,7 @@ export const ScriptLauncherWidgetSettingsSchema =
 export const AllWidgetSettingsSchema = z.object({
   main: MainWidgetSettingsSchema,
   'script-launcher': ScriptLauncherWidgetSettingsSchema,
-  'config-widget': z.object({}),
+  'config-widget': BaseWidgetSettingsSchema,
 });
 
 export const RootConfigSchema = z.object({

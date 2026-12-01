@@ -1,10 +1,10 @@
 import { Event } from '@tauri-apps/api/event';
-import { Dispatch } from '../../ConfigReducer';
+import { ConfigActions } from '../../store';
 
 export async function listenForAlwaysOnEvents(
   widgetName: string,
   _event: Event<unknown>,
-  _dispatch: Dispatch
+  _actions: ConfigActions
 ): Promise<void> {
   // Stub implementation - alwaysOn functionality not yet implemented
   console.warn(

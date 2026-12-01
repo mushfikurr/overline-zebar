@@ -1,28 +1,22 @@
 import { useEffect } from 'react';
 import * as zebar from 'zebar';
-import { RootConfig, Theme } from '../../types';
 import {
   listenForThemePreviewRevert,
   listenForThemePreviewUpdate,
 } from '../callbacks/theme-preview';
-import { Event } from '@tauri-apps/api/event';
+import { useRootConfigStore } from '../../store';
 
-export const useThemePreviewIpc = (state: RootConfig) => {
+export const useThemePreviewIpc = () => {
   useEffect(() => {
-    const listenThemePreview = async () => {
-      await zebar
-        .currentWidget()
-        .tauriWindow.listen('theme-preview-update', (event: Event<Theme>) =>
-          listenForThemePreviewUpdate(event)
-        );
-
-      await zebar
-        .currentWidget()
-        .tauriWindow.listen('theme-preview-revert', () =>
-          listenForThemePreviewRevert(state)
-        );
+    const window = zebar.currentWidget().tauriWindow;
+    const unlisteners = [
+      window.listen('theme-preview-update', listenForThemePreviewUpdate),
+      window.listen('theme-preview-revert', () =>
+        listenForThemePreviewRevert(useRootConfigStore.getState())
+      ),
+    ];
+    return () => {
+      unlisteners.forEach((l) => l.then((f) => f()));
     };
-
-    listenThemePreview();
-  }, [state.app.currentThemeId, state.app.themes]);
+  }, []);
 };

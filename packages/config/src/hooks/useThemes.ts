@@ -2,14 +2,14 @@ import { useCallback, useMemo } from 'react';
 import { Theme } from '../types';
 import { generateId } from '../utils/generateId';
 import { defaultConfig } from '../defaults/default-config';
-import { useConfigDispatch, useConfigState } from './useConfigContext';
+import { configActions } from '../store';
+import { useConfigSelector } from './useConfig';
 
 export function useThemes() {
-  const { app } = useConfigState();
-  const dispatch = useConfigDispatch();
+  const themes = useConfigSelector((s) => s.app.themes);
+  const currentThemeId = useConfigSelector((s) => s.app.currentThemeId);
 
-  const themes = app.themes;
-  const activeTheme = themes.find((t) => t.id === app.currentThemeId);
+  const activeTheme = themes.find((t) => t.id === currentThemeId);
 
   const defaultThemeIds = useMemo(
     () => defaultConfig.app.themes.map((t) => t.id),
@@ -23,42 +23,23 @@ export function useThemes() {
     [defaultThemeIds]
   );
 
-  const setActiveTheme = useCallback(
-    (themeId: string) => {
-      dispatch({
-        type: 'SET_APP_SETTING',
-        key: 'currentThemeId',
-        value: themeId,
-      });
-    },
-    [dispatch]
-  );
+  const setActiveTheme = useCallback((themeId: string) => {
+    configActions.setAppSetting('currentThemeId', themeId);
+  }, []);
 
-  const addTheme = useCallback(
-    (themeData: Omit<Theme, 'id'>): Theme => {
-      const newTheme = { ...themeData, id: generateId() };
-      dispatch({ type: 'ADD_THEME', theme: newTheme });
-      return newTheme;
-    },
-    [dispatch]
-  );
+  const addTheme = useCallback((themeData: Omit<Theme, 'id'>): Theme => {
+    const newTheme = { ...themeData, id: generateId() };
+    configActions.addTheme(newTheme);
+    return newTheme;
+  }, []);
 
-  const updateTheme = useCallback(
-    (theme: Theme) => {
-      dispatch({ type: 'UPDATE_THEME', theme });
-    },
-    [dispatch]
-  );
+  const updateTheme = useCallback((theme: Theme) => {
+    configActions.updateTheme(theme);
+  }, []);
 
-  const deleteTheme = useCallback(
-    (themeId: string) => {
-      dispatch({ type: 'DELETE_THEME', themeId });
-      if (app.currentThemeId === themeId) {
-        setActiveTheme(defaultConfig.app.currentThemeId);
-      }
-    },
-    [dispatch, app.currentThemeId, setActiveTheme]
-  );
+  const deleteTheme = useCallback((themeId: string) => {
+    configActions.deleteTheme(themeId);
+  }, []);
 
   return {
     themes,

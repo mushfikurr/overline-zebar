@@ -1,18 +1,8 @@
-import { useContext } from 'react';
-import { ConfigDispatchContext, ConfigStateContext } from '../ConfigReducer';
+import { shallow } from 'zustand/shallow';
+import { useStoreWithEqualityFn } from 'zustand/traditional';
+import { RootConfig } from '../types';
+import { useRootConfigStore, stateData } from '../store';
 
-export function useConfigState() {
-  const context = useContext(ConfigStateContext);
-  if (context === undefined) {
-    throw new Error('useConfigState must be used within ConfigProvider');
-  }
-  return context;
-}
-
-export function useConfigDispatch() {
-  const context = useContext(ConfigDispatchContext);
-  if (context === undefined) {
-    throw new Error('useConfigDispatch must be used within ConfigProvider');
-  }
-  return context;
+export function useConfigState(): RootConfig {
+  return useStoreWithEqualityFn(useRootConfigStore, stateData, shallow);
 }
