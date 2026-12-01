@@ -56,7 +56,7 @@ function MyComponent() {
 
 The `useWidgetSetting` hook is used for settings that are specific to a single widget. It takes the widget's name as the first argument and the setting name as the second.
 
-When adding a new widget with settings, you need to update **two files**. The TypeScript types are inferred from the schema, so there is no separate type map to edit. Extend `BaseWidgetSettingsSchema` so the widget also gets the shared `isVisible` and `alwaysOn` settings.
+When adding a new widget with settings, you need to update **one file**. Types are inferred from the schema and defaults are declared inline with `.default()`, so there is no type map and no separate defaults file to edit. Extend `BaseWidgetSettingsSchema` so the widget also gets the shared `isVisible` and `alwaysOn` settings, and register it with `.default({})` so a stored config that lacks the widget still resolves to a complete object.
 
 1. **Define the schema** in `packages/config/src/zod-types.ts`:
 
@@ -71,23 +71,11 @@ When adding a new widget with settings, you need to update **two files**. The Ty
      main: MainWidgetSettingsSchema,
      'script-launcher': ScriptLauncherWidgetSettingsSchema,
      'config-widget': BaseWidgetSettingsSchema,
-     'my-new-widget': myNewWidgetSettingsSchema, // Add this
+     'my-new-widget': myNewWidgetSettingsSchema.default({}), // Add this
    });
    ```
 
-2. **Add defaults** in `packages/config/src/defaults/default-config.ts`:
-
-   ```ts
-   widgets: {
-     main: { /* ... */ },
-     'script-launcher': { /* ... */ },
-     'my-new-widget': {  // Add this
-       mySetting: 'default-value',
-     },
-   },
-   ```
-
-3. **Use the setting in your widget**:
+2. **Use the setting in your widget**:
 
    ```tsx
    import { useWidgetSetting } from '@overline-zebar/config';

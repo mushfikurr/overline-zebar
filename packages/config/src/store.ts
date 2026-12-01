@@ -2,7 +2,7 @@ import { create, StateCreator } from 'zustand';
 import { subscribeWithSelector } from 'zustand/middleware';
 import { immer } from 'zustand/middleware/immer';
 import fastDeepEqual from 'fast-deep-equal/es6/index.js';
-import { ZodIssue } from 'zod';
+import { type ZodIssue, type z } from 'zod';
 import {
   AllWidgetSettings,
   RootConfig,
@@ -10,7 +10,6 @@ import {
   WidgetSettingsMap,
 } from './types';
 import { defaultConfig } from './defaults/default-config';
-import { deepMerge } from './utils/deepMerge';
 import { generateId } from './utils/generateId';
 import { logger } from './utils/logger';
 import { RootConfigSchema } from './zod-types';
@@ -199,33 +198,63 @@ function stripInvalidPaths<T>(
   const unique = [
     ...new Map(issues.map((i) => [i.path.join('.'), i.path])).values(),
   ];
-  const paths = unique
-    .map((path) =>
-      path[0] === 'app' && path[1] === 'themes' ? path.slice(0, 3) : path
-    )
-    .sort((a, b) => b.length - a.length);
   const out = cloneConfig(value) as Record<string, unknown>;
-  for (const path of paths) {
+  const arrayDrops: { parent: unknown[]; index: number }[] = [];
+  const leafDeletes: { parent: Record<string, unknown>; key: string }[] = [];
+
+  for (const rawPath of unique) {
+    const target: (string | number)[] = [];
     let node: unknown = out;
-    for (const seg of path.slice(0, -1)) {
+    for (const seg of rawPath) {
       if (node === null || typeof node !== 'object') {
-        node = undefined;
+        target.length = 0;
         break;
       }
+      target.push(seg);
+      if (Array.isArray(node)) break;
       node = (node as Record<string, unknown>)[seg as string];
     }
-    if (node === null || typeof node !== 'object') continue;
-    const last = path[path.length - 1] as string;
-    if (Array.isArray(node)) {
-      const index = Number(last);
-      if (Number.isInteger(index) && index >= 0 && index < node.length) {
-        node.splice(index, 1);
+    if (target.length === 0) continue;
+
+    let parent: unknown = out;
+    for (const seg of target.slice(0, -1)) {
+      if (parent === null || typeof parent !== 'object') {
+        parent = undefined;
+        break;
       }
+      parent = (parent as Record<string, unknown>)[seg as string];
+    }
+    if (parent === null || typeof parent !== 'object') continue;
+
+    const last = target[target.length - 1] as string;
+    if (Array.isArray(parent)) {
+      arrayDrops.push({ parent, index: Number(last) });
     } else {
-      delete (node as Record<string, unknown>)[last];
+      leafDeletes.push({
+        parent: parent as Record<string, unknown>,
+        key: last,
+      });
     }
   }
-  return { config: out as T, paths: paths.map((p) => p.join('.')) };
+
+  for (const { parent, key } of leafDeletes) {
+    delete parent[key];
+  }
+  const done = new Set<unknown[]>();
+  for (const { parent } of arrayDrops) {
+    if (done.has(parent)) continue;
+    done.add(parent);
+    const indexes = arrayDrops
+      .filter((d) => d.parent === parent)
+      .map((d) => d.index);
+    for (const index of [...new Set(indexes)].sort((a, b) => b - a)) {
+      if (Number.isInteger(index) && index >= 0 && index < parent.length) {
+        parent.splice(index, 1);
+      }
+    }
+  }
+
+  return { config: out as T, paths: unique.map((p) => p.join('.')) };
 }
 
 export function isOwnEvent(payload: unknown): boolean {
@@ -281,29 +310,30 @@ function hydrateFromRaw(stored: string): {
   persist: boolean;
 } {
   try {
-    const parsed = JSON.parse(stored) as RootConfig;
+    const parsed = JSON.parse(stored) as z.input<typeof RootConfigSchema>;
     logger.log('Successfully parsed config from storage');
 
     let didBackfill = false;
-    parsed.app.themes.forEach((theme) => {
-      if (!theme.id) {
-        theme.id = generateId();
-        didBackfill = true;
-        logger.log(`Generated new ID for theme: ${theme.name}`);
-      }
-    });
-
-    const merged = deepMerge(defaultConfig, parsed);
+    if (Array.isArray(parsed.app?.themes)) {
+      parsed.app.themes.forEach((theme) => {
+        if (!theme.id) {
+          theme.id = generateId();
+          didBackfill = true;
+          logger.log(`Generated new ID for theme: ${theme.name}`);
+        }
+      });
+    }
 
     const presetIds = new Set(
       defaultConfig.app.themes.map((theme) => theme.id)
     );
-    const userThemes =
-      parsed.app?.themes?.filter((theme) => !presetIds.has(theme.id)) ?? [];
-    const reconstructed: RootConfig = {
-      ...merged,
+    const userThemes = (parsed.app?.themes ?? []).filter(
+      (theme) => !presetIds.has(theme.id)
+    );
+    const input = {
+      ...parsed,
       app: {
-        ...merged.app,
+        ...parsed.app,
         themes: [
           ...cloneConfig(defaultConfig.app.themes),
           ...userThemes.map((theme) => cloneConfig(theme)),
@@ -311,19 +341,15 @@ function hydrateFromRaw(stored: string): {
       },
     };
 
-    logger.log('Successfully merged default config with user config');
-
-    const first = RootConfigSchema.safeParse(reconstructed);
+    const first = RootConfigSchema.safeParse(input);
     if (first.success) {
       return { config: first.data, persist: didBackfill };
     }
 
-    const stripped = stripInvalidPaths(reconstructed, first.error.issues);
+    const stripped = stripInvalidPaths(input, first.error.issues);
     if (!stripped) throw first.error;
 
-    const healed = deepMerge(defaultConfig, stripped.config);
-
-    const second = RootConfigSchema.safeParse(healed);
+    const second = RootConfigSchema.safeParse(stripped.config);
     if (!second.success) throw first.error;
 
     if (!localStorage.getItem(CORRUPT_KEY)) {

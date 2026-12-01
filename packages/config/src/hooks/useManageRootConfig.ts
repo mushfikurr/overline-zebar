@@ -34,9 +34,7 @@ export function useManageRootConfig() {
       const parsed = JSON.parse(jsonString);
       const validationResult = RootConfigSchema.safeParse(parsed);
       if (validationResult.success) {
-        configActions.replaceConfig(
-          cloneConfig(validationResult.data as typeof defaultConfig)
-        );
+        configActions.replaceConfig(cloneConfig(validationResult.data));
         return { success: true } as const;
       } else {
         console.error('Config validation error:', validationResult.error);

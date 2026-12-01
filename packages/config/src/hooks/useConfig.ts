@@ -32,12 +32,7 @@ export function useWidgetSetting<
   boolean,
   () => void,
 ] {
-  const value = useConfigSelector(
-    (s) =>
-      (s.widgets[widgetName] as Record<string, unknown> | undefined)?.[
-        key as string
-      ] as WidgetSettingsMap[W][K]
-  );
+  const value = useConfigSelector((s) => s.widgets[widgetName][key]);
   const [isDefault, reset] = useWidgetSettingDefaults(widgetName, [key]);
 
   const setValue = (v: WidgetSettingsMap[W][K]) => {
@@ -67,27 +62,21 @@ export function useWidgetSettingDefaults<
   W extends keyof WidgetSettingsMap,
   K extends keyof WidgetSettingsMap[W],
 >(widgetName: W, keys: readonly K[]): [boolean, () => void] {
-  const isDefault = useConfigSelector((s) => {
-    const current = s.widgets[widgetName] as
-      | Record<string, unknown>
-      | undefined;
-    const defaults = defaultConfig.widgets[widgetName] as
-      | Record<string, unknown>
-      | undefined;
-    return keys.every((key) =>
-      fastDeepEqual(current?.[key as string], defaults?.[key as string])
-    );
-  });
+  const isDefault = useConfigSelector((s) =>
+    keys.every((key) =>
+      fastDeepEqual(
+        s.widgets[widgetName][key],
+        defaultConfig.widgets[widgetName][key]
+      )
+    )
+  );
 
   const reset = () => {
-    const defaults = defaultConfig.widgets[widgetName] as
-      | Record<string, unknown>
-      | undefined;
     for (const key of keys) {
       configActions.setWidgetSetting(
         widgetName,
         key,
-        defaults?.[key as string] as WidgetSettingsMap[W][K]
+        defaultConfig.widgets[widgetName][key]
       );
     }
   };
