@@ -1,21 +1,16 @@
 import { cn } from '@/utils/cn';
-import { useConfigDispatch, useWidgetSetting } from '@overline-zebar/config';
+import { useWidgetSetting } from '@overline-zebar/config';
 import { buttonVariants } from '@overline-zebar/ui';
 import { X } from 'lucide-react';
 import * as zebar from 'zebar';
 
 export default function TitleBar() {
   const [isAlwaysOn] = useWidgetSetting('config-widget', 'alwaysOn');
-  const dispatch = useConfigDispatch();
+  const [, setIsVisible] = useWidgetSetting('config-widget', 'isVisible');
 
   const onClose = () => {
     if (isAlwaysOn) {
-      dispatch({
-        type: 'SET_WIDGET_SETTING',
-        widget: 'config-widget',
-        key: 'isVisible',
-        value: false,
-      });
+      setIsVisible(false);
     } else {
       zebar.currentWidget().close();
     }

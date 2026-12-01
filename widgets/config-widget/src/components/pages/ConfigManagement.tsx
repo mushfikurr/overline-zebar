@@ -48,7 +48,7 @@ export function ConfigManagement() {
           } else {
             setFeedback({
               type: 'error',
-              message: `Failed to import configuration: ${result.error?.message}`,
+              message: `Failed to import configuration: ${result.error.join('; ')}`,
             });
           }
         } catch (error: unknown) {

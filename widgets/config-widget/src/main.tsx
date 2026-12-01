@@ -1,4 +1,4 @@
-import { ConfigProvider } from '@overline-zebar/config';
+import { ConfigEffects } from '@overline-zebar/config';
 import '@overline-zebar/ui/fonts.css';
 import '@overline-zebar/ui/index.css';
 import '@overline-zebar/ui/theme.css';
@@ -9,8 +9,7 @@ import './index.css';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <ConfigProvider>
-      <App />
-    </ConfigProvider>
+    <ConfigEffects />
+    <App />
   </React.StrictMode>
 );

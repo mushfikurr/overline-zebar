@@ -5,7 +5,7 @@ import '@overline-zebar/ui/theme.css';
 import '@overline-zebar/ui/index.css';
 import '@overline-zebar/ui/fonts.css';
 import App from './App';
-import { ConfigProvider } from '@overline-zebar/config';
+import { ConfigEffects } from '@overline-zebar/config';
 
 const rootElement = document.getElementById('root');
 
@@ -15,8 +15,7 @@ if (!rootElement) {
 
 createRoot(rootElement).render(
   <StrictMode>
-    <ConfigProvider>
-      <App />
-    </ConfigProvider>
+    <ConfigEffects />
+    <App />
   </StrictMode>
 );
