@@ -12,7 +12,8 @@ import {
   stateData,
   v1Fixture,
 } from './helpers';
-import type { RootConfig, Theme } from '../src/types';
+import type { RootConfig, Theme, Threshold } from '../src/types';
+import { RootConfigSchema } from '../src/zod-types';
 
 const presetPresetIds = defaultConfigSnapshot.app.themes.map((t) => t.id);
 
@@ -377,5 +378,63 @@ describe('persist guard', () => {
         expect.arrayContaining(['app', 'widgets'])
       );
     }
+  });
+});
+
+describe('schema-derived defaults', () => {
+  it('widget defaults come from the schema, not a hand-written copy', () => {
+    expect(RootConfigSchema.shape.widgets.parse({})).toEqual(
+      defaultConfigSnapshot.widgets
+    );
+  });
+
+  it('import and hydration agree on defaults for a document missing threshold keys', () => {
+    const parsed = RootConfigSchema.parse({
+      version: 1,
+      app: { themes: [] },
+      widgets: {},
+    });
+    for (const key of [
+      'weatherThresholds',
+      'systemStatThresholds',
+      'batteryThresholds',
+    ] as const) {
+      expect(parsed.widgets.main[key].map((t) => t.id)).toEqual(
+        defaultConfigSnapshot.widgets.main[key].map((t) => t.id)
+      );
+    }
+  });
+
+  it('drops every corrupt array element and keeps the valid ones', async () => {
+    const badStats = [
+      { id: 'stat-1', min: 0, max: 70, labelColor: '--text' },
+      { id: 'bad-1', min: 70, max: 85 },
+      { id: 'stat-3', min: 85, max: 100, labelColor: '--danger' },
+      { id: 'bad-2', min: 0, max: 100, labelColor: 'bogus' },
+    ] as unknown as Threshold[];
+    const fixture = v1Fixture((config) => {
+      config.app.radius = '0.75rem';
+      config.widgets.main.systemStatThresholds = badStats;
+    });
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(fixture));
+
+    const storeModule = await freshStoreModule();
+    const store = storeModule.createRootConfigStore();
+
+    expect(stateData(store).app.radius).toBe('0.75rem');
+    expect(
+      store.getState().widgets.main.systemStatThresholds.map((t) => t.id)
+    ).toEqual(['stat-1', 'stat-3']);
+  });
+
+  it('a stored empty thresholds array is respected instead of being refilled from defaults', async () => {
+    const fixture = v1Fixture((config) => {
+      config.widgets.main.weatherThresholds = [];
+    });
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(fixture));
+
+    const store = await freshStore();
+
+    expect(store.getState().widgets.main.weatherThresholds).toEqual([]);
   });
 });
