@@ -1,9 +1,12 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   BACKUP_KEY,
   STORAGE_KEY,
   defaultConfigSnapshot,
+  flush,
+  freshStore,
   freshStoreModule,
+  stateData,
   v1Fixture,
 } from './helpers';
 import { cloneConfig } from '../src/store';
@@ -70,5 +73,60 @@ describe('persist gate protections', () => {
     };
     expect(after.widgets.main.marginX).toBe(42);
     expect(after.widgets.main.marginY).toBe(7);
+  });
+});
+
+describe('storage write failures', () => {
+  it('a failed write does not throw out of an action, keeps the in-memory update and skips the change event', async () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(v1Fixture()));
+    const store = await freshStore();
+    await flush(30);
+    const { tauriEmit } = await import('./mocks/zebar');
+    const { logger } = await import('../src/utils/logger');
+    tauriEmit.mockClear();
+    const errorSpy = vi.spyOn(logger, 'error').mockImplementation(() => {});
+    const original = Storage.prototype.setItem;
+    const boom = vi
+      .spyOn(Storage.prototype, 'setItem')
+      .mockImplementation((key, value) => {
+        if (key === STORAGE_KEY) throw new Error('QuotaExceededError');
+        original.call(localStorage, key, value);
+      });
+    try {
+      expect(() =>
+        store.getState().setAppSetting('radius', '9rem')
+      ).not.toThrow();
+      expect(store.getState().app.radius).toBe('9rem');
+      const stored = JSON.parse(
+        localStorage.getItem(STORAGE_KEY) as string
+      ) as {
+        app: { radius: string };
+      };
+      expect(stored.app.radius).toBe(defaultConfigSnapshot.app.radius);
+      await flush(3);
+      expect(tauriEmit).not.toHaveBeenCalled();
+      expect(errorSpy).toHaveBeenCalled();
+    } finally {
+      boom.mockRestore();
+      errorSpy.mockRestore();
+    }
+  });
+
+  it('a failed startup write does not break store creation', async () => {
+    localStorage.clear();
+    const original = Storage.prototype.setItem;
+    const boom = vi
+      .spyOn(Storage.prototype, 'setItem')
+      .mockImplementation((key, value) => {
+        if (key === STORAGE_KEY) throw new Error('QuotaExceededError');
+        original.call(localStorage, key, value);
+      });
+    try {
+      const store = await freshStore();
+      expect(stateData(store)).toEqual(defaultConfigSnapshot);
+      expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+    } finally {
+      boom.mockRestore();
+    }
   });
 });

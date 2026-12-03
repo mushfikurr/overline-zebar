@@ -19,6 +19,16 @@ const BACKUP_KEY = 'overline-zebar-config-backup';
 const CORRUPT_KEY = 'overline-zebar-config-corrupted';
 const selfId = crypto.randomUUID();
 
+function writeStorage(key: string, value: string): boolean {
+  try {
+    localStorage.setItem(key, value);
+    return true;
+  } catch (e) {
+    logger.error('Failed to write to localStorage', key, e);
+    return false;
+  }
+}
+
 export type ConfigActions = {
   replaceConfig: (config: RootConfig) => void;
   setAppSetting: <K extends Exclude<keyof RootConfig['app'], 'themes'>>(
@@ -86,7 +96,7 @@ export function stateData(state: ConfigStore): RootConfig {
  * document, so two windows editing different settings never erase each
  * other via stale whole-snapshot writes.
  */
-function persistConfig(config: RootConfig) {
+function persistConfig(config: RootConfig): boolean {
   const raw = JSON.stringify(config);
   if (typeof raw !== 'string' || raw === 'undefined' || raw.length < 2) {
     logger.error(
@@ -94,14 +104,14 @@ function persistConfig(config: RootConfig) {
       typeof config,
       new Error('invalid persist payload').stack
     );
-    return;
+    return false;
   }
 
   const previous = localStorage.getItem(STORAGE_KEY);
   const previousParsed = parseJsonSafe(previous);
   if (previousParsed === undefined && typeof previous === 'string') {
     if (!localStorage.getItem(CORRUPT_KEY)) {
-      localStorage.setItem(CORRUPT_KEY, previous);
+      writeStorage(CORRUPT_KEY, previous);
     }
     logger.error('Overwriting corrupted stored config:', previous);
   }
@@ -115,11 +125,11 @@ function persistConfig(config: RootConfig) {
       logger.warn(
         'Overwriting valid user config with defaults; archiving previous config'
       );
-      localStorage.setItem(BACKUP_KEY, previous as string);
+      writeStorage(BACKUP_KEY, previous as string);
     }
   }
 
-  localStorage.setItem(STORAGE_KEY, raw);
+  return writeStorage(STORAGE_KEY, raw);
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -159,12 +169,11 @@ function mergeSlice(
   return changed;
 }
 
-function persistPatch(previous: ConfigStore, next: ConfigStore) {
+function persistPatch(previous: ConfigStore, next: ConfigStore): boolean {
   const raw = localStorage.getItem(STORAGE_KEY);
   const stored = parseJsonSafe(raw);
   if (!isDataConfig(stored)) {
-    persistConfig(stateData(next));
-    return;
+    return persistConfig(stateData(next));
   }
 
   const storedIsDefault = fastDeepEqual(stored, defaultConfig);
@@ -176,15 +185,15 @@ function persistPatch(previous: ConfigStore, next: ConfigStore) {
   changed = mergeSlice(stored.app, previous.app, next.app) || changed;
   changed =
     mergeSlice(stored.widgets, previous.widgets, next.widgets) || changed;
-  if (!changed) return;
+  if (!changed) return true;
 
   if (!storedIsDefault && fastDeepEqual(stored, defaultConfig)) {
     if (!localStorage.getItem(BACKUP_KEY)) {
       logger.warn('Overwriting valid user config with defaults; archiving');
-      localStorage.setItem(BACKUP_KEY, raw as string);
+      writeStorage(BACKUP_KEY, raw as string);
     }
   }
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(stored));
+  return writeStorage(STORAGE_KEY, JSON.stringify(stored));
 }
 
 export function cloneConfig<T>(value: T): T {
@@ -287,13 +296,13 @@ export function hydrateRootConfig(): { config: RootConfig; persist: boolean } {
   const loadedRaw = stored;
   if (parseJsonSafe(loadedRaw) === undefined) {
     if (!localStorage.getItem(CORRUPT_KEY)) {
-      localStorage.setItem(CORRUPT_KEY, loadedRaw);
+      writeStorage(CORRUPT_KEY, loadedRaw);
     }
     logger.error('Stored config is corrupt, archived to', CORRUPT_KEY);
     const backupRaw = localStorage.getItem(BACKUP_KEY);
     if (backupRaw && parseJsonSafe(backupRaw) !== undefined) {
       logger.warn('Self-healing corrupted storage from backup');
-      localStorage.setItem(STORAGE_KEY, backupRaw);
+      writeStorage(STORAGE_KEY, backupRaw);
       return hydrateFromRaw(backupRaw);
     }
     logger.error(
@@ -353,14 +362,14 @@ function hydrateFromRaw(stored: string): {
     if (!second.success) throw first.error;
 
     if (!localStorage.getItem(CORRUPT_KEY)) {
-      localStorage.setItem(CORRUPT_KEY, stored);
+      writeStorage(CORRUPT_KEY, stored);
     }
     logger.warn('Reset invalid config paths to defaults', stripped.paths);
     return { config: second.data, persist: didBackfill };
   } catch (e) {
     logger.error('Failed to parse config, using defaults in memory', e);
     if (!localStorage.getItem(CORRUPT_KEY)) {
-      localStorage.setItem(CORRUPT_KEY, stored);
+      writeStorage(CORRUPT_KEY, stored);
     }
     return { config: defaultConfig, persist: false };
   }
@@ -375,7 +384,7 @@ const persistGate =
         set(partial, replace);
         const next = get();
         if (next === previous) return;
-        persistPatch(previous, next);
+        if (!persistPatch(previous, next)) return;
         emitConfigChanged();
       },
       get,
