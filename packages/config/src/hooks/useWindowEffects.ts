@@ -6,6 +6,8 @@ import { useConfigSelector } from './useConfig';
 import { parseHexColor } from '../utils/parseHexColor';
 import { createWindowEffectsQueue } from '../utils/windowEffectsQueue';
 
+// Module-level on purpose: the queue keeps requests ordered even when
+// React unmounts and remounts the hook, which Strict Mode does in dev.
 const requestWindowEffects = createWindowEffectsQueue();
 
 const effectMap: Record<string, Effect[]> = {
@@ -15,6 +17,8 @@ const effectMap: Record<string, Effect[]> = {
   none: [],
 };
 
+// A name we don't know about just means "no effect". These are
+// experimental, so I'd rather do nothing than guess.
 const DEFAULT_EFFECT: Effect[] = [];
 const DEFAULT_COLOR = '#1e2228e0';
 
@@ -39,6 +43,9 @@ export function useWindowEffects() {
     const color = parseHexColor(backgroundColor);
     const tauriWindow = zebar.currentWidget().tauriWindow;
 
+    // Always clear first: one effect doesn't unset another (acrylic,
+    // blur and mica use different Windows mechanisms) and setEffects([])
+    // doesn't remove an existing backdrop, so 'none' needs clearEffects.
     return requestWindowEffects(
       () => tauriWindow.clearEffects(),
       effects.length > 0
