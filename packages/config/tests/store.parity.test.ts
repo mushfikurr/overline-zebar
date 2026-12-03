@@ -381,6 +381,24 @@ describe('persist guard', () => {
   });
 });
 
+describe('replaceConfig argument safety', () => {
+  it('applies the incoming config without freezing the caller objects', async () => {
+    const incoming = v1Fixture((config) => {
+      config.app.radius = '4rem';
+    });
+    expect(Object.isFrozen(incoming.app)).toBe(false);
+    expect(Object.isFrozen(incoming.widgets)).toBe(false);
+
+    const store = await freshStore();
+    store.getState().replaceConfig(incoming);
+
+    expect(stateData(store).app.radius).toBe('4rem');
+    expect(stateData(store)).toEqual(incoming);
+    expect(Object.isFrozen(incoming.app)).toBe(false);
+    expect(Object.isFrozen(incoming.widgets)).toBe(false);
+  });
+});
+
 describe('schema-derived defaults', () => {
   it('widget defaults come from the schema, not a hand-written copy', () => {
     expect(RootConfigSchema.shape.widgets.parse({})).toEqual(

@@ -387,8 +387,8 @@ function createConfigActions(set: Parameters<ConfigCreator>[0]): ConfigActions {
     replaceConfig: (config) => {
       set((draft) => {
         draft.version = config.version;
-        draft.app = config.app;
-        draft.widgets = config.widgets;
+        draft.app = cloneConfig(config.app);
+        draft.widgets = cloneConfig(config.widgets);
       });
     },
     setAppSetting: (key, value) => {
