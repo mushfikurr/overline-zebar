@@ -30,5 +30,8 @@ jobs:
       - name: Check formatting
         run: pnpm check-format
 
+      - name: Test
+        run: pnpm --filter @overline-zebar/config test
+
       - name: Build
         run: pnpm build
