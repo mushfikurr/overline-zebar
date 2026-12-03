@@ -3,6 +3,7 @@ import { subscribeWithSelector } from 'zustand/middleware';
 import { immer } from 'zustand/middleware/immer';
 import fastDeepEqual from 'fast-deep-equal/es6/index.js';
 import { type ZodIssue, type z } from 'zod';
+import * as zebar from 'zebar';
 import {
   AllWidgetSettings,
   RootConfig,
@@ -276,14 +277,16 @@ export function isOwnEvent(payload: unknown): boolean {
 }
 
 export function emitConfigChanged() {
-  void import('zebar')
-    .then(({ currentWidget }) =>
-      currentWidget().tauriWindow.emit('config-changed', {
-        source: 'v2',
-        from: selfId,
-      })
-    )
+  void zebar
+    .currentWidget()
+    .tauriWindow.emit('config-changed', { from: selfId })
     .catch(() => {});
+}
+
+// Deliberately skips the persist gate: the config is already in storage,
+// so there is nothing to write or broadcast.
+export function applyRemoteConfig(config: RootConfig) {
+  useRootConfigStore.setState(config);
 }
 
 export function hydrateRootConfig(): { config: RootConfig; persist: boolean } {

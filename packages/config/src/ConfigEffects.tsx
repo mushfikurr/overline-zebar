@@ -49,5 +49,3 @@ export const ConfigEffects: React.FC<{
 
   return <>{children}</>;
 };
-
-export const ConfigProvider = ConfigEffects;

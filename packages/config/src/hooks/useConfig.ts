@@ -1,11 +1,21 @@
 import fastDeepEqual from 'fast-deep-equal/es6/index.js';
+import { shallow } from 'zustand/shallow';
 import { useStoreWithEqualityFn } from 'zustand/traditional';
 import { RootConfig, WidgetSettingsMap } from '../types';
 import { defaultConfig } from '../defaults/default-config';
-import { configActions, ConfigStore, useRootConfigStore } from '../store';
+import {
+  configActions,
+  ConfigStore,
+  stateData,
+  useRootConfigStore,
+} from '../store';
 
 export function useConfigSelector<T>(selector: (s: ConfigStore) => T): T {
   return useStoreWithEqualityFn(useRootConfigStore, selector, fastDeepEqual);
+}
+
+export function useConfigState(): RootConfig {
+  return useStoreWithEqualityFn(useRootConfigStore, stateData, shallow);
 }
 
 export function useAppSetting<

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react';
-import { useConfigState } from './useConfigContext';
+import { useConfigState } from './useConfig';
 import { useThemes } from './useThemes';
 
 const darkSchemeQuery = window.matchMedia('(prefers-color-scheme: dark)');

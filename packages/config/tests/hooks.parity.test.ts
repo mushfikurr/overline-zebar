@@ -4,17 +4,14 @@ import { defaultConfigSnapshot } from './helpers';
 
 type StoreModule = typeof import('../src/store');
 type ConfigModule = typeof import('../src/hooks/useConfig');
-type ContextModule = typeof import('../src/hooks/useConfigContext');
 
 let storeModule: StoreModule;
 let configModule: ConfigModule;
-let contextModule: ContextModule;
 
 beforeEach(async () => {
   vi.resetModules();
   storeModule = await import('../src/store');
   configModule = await import('../src/hooks/useConfig');
-  contextModule = await import('../src/hooks/useConfigContext');
 });
 
 describe('useAppSetting tuple parity', () => {
@@ -73,7 +70,7 @@ describe('useWidgetSetting tuple parity', () => {
 
 describe('useConfigState parity', () => {
   it('returns the full RootConfig slices', () => {
-    const { result } = renderHook(() => contextModule.useConfigState());
+    const { result } = renderHook(() => configModule.useConfigState());
 
     expect(Object.keys(result.current).sort()).toEqual([
       'app',

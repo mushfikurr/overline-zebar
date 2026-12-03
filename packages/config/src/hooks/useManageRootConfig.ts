@@ -2,7 +2,7 @@ import { type ZodIssue } from 'zod';
 import { cloneConfig, configActions } from '../store';
 import { defaultConfig } from '../defaults/default-config';
 import { RootConfigSchema } from '../zod-types';
-import { useConfigState } from './useConfigContext';
+import { useConfigState } from './useConfig';
 
 const MAX_SHOWN_ISSUES = 3;
 

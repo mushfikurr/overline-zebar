@@ -1,15 +1,15 @@
-export { ConfigEffects, ConfigProvider } from './ConfigEffects';
+export { ConfigEffects } from './ConfigEffects';
 export { defaultConfig } from './defaults/default-config';
 export { defaultTheme } from './defaults/theme-presets';
-export { configActions, hydrateRootConfig } from './store';
+export { configActions } from './store';
 export {
   useAppSetting,
   useAppSettingDefaults,
   useConfigSelector,
+  useConfigState,
   useWidgetSetting,
   useWidgetSettingDefaults,
 } from './hooks/useConfig';
-export { useConfigState } from './hooks/useConfigContext';
 export { useManageRootConfig } from './hooks/useManageRootConfig';
 export { useThemePreview } from './hooks/useThemePreview';
 export { useThemes } from './hooks/useThemes';

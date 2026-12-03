@@ -3,6 +3,7 @@ import * as zebar from 'zebar';
 import fastDeepEqual from 'fast-deep-equal/es6/index.js';
 import {
   STORAGE_KEY,
+  applyRemoteConfig,
   hydrateRootConfig,
   isOwnEvent,
   stateData,
@@ -17,7 +18,7 @@ export function useConfigSync() {
       const { config } = hydrateRootConfig();
       const current = useRootConfigStore.getState();
       if (fastDeepEqual(stateData(current), config)) return;
-      useRootConfigStore.setState(config);
+      applyRemoteConfig(config);
     };
     const unlisten = zebar
       .currentWidget()

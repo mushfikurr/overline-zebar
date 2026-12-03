@@ -22,7 +22,7 @@ it('ignores own events and applies remote configs without persisting or emitting
     const before = useRootConfigStore.getState();
     act(() => listen({ event: 'config-changed', id: 0, payload }));
     expect(useRootConfigStore.getState()).toBe(before);
-    for (const remote of [{ source: 'v2', from: 'other-window' }, undefined]) {
+    for (const remote of [{ from: 'other-window' }, undefined]) {
       act(() => listen({ event: 'config-changed', id: 0, payload: remote }));
       expect(useRootConfigStore.getState()).not.toBe(before);
       expect(useRootConfigStore.getState()).toMatchObject(fixture);
@@ -58,7 +58,7 @@ it('applies each remote change exactly once and skips redundant applies', async 
   expect(notified).toHaveBeenCalledTimes(0);
 
   const listen = tauriListen.mock.calls[0][1];
-  const remote = { source: 'v2', from: 'other-window' };
+  const remote = { from: 'other-window' };
   const changed = v1Fixture((config) => {
     config.app.radius = '5rem';
   });
