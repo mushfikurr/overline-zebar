@@ -2,6 +2,7 @@ import { Route, Router, Switch } from 'wouter';
 import { useHashLocation } from 'wouter/use-hash-location';
 import TitleBar from './components/TitleBar';
 import Navbar from './components/navbar';
+import { ConfigNotices } from './components/ConfigNotices';
 import AppearanceSettings from './components/pages/AppearanceSettings';
 import { GeneralSettings } from './components/pages/GeneralSettings';
 import { MainSettings } from './components/pages/widgets/main/MainSettings';
@@ -19,6 +20,7 @@ function App() {
           </div>
 
           <div className="flex-grow min-w-0 h-full flex flex-col bg-surface">
+            <ConfigNotices />
             <Switch>
               <Route path="/">
                 <GeneralSettings />

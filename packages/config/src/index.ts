@@ -2,6 +2,7 @@ export { ConfigEffects } from './ConfigEffects';
 export { defaultConfig } from './defaults/default-config';
 export { defaultTheme } from './defaults/theme-presets';
 export { configActions } from './store';
+export { pushNotice, resolveNotices, useConfigNotices } from './notices';
 export {
   useAppSetting,
   useAppSettingDefaults,
@@ -29,3 +30,4 @@ export type {
   Threshold,
   WidgetSettingsMap,
 } from './types';
+export type { ConfigNotice, ConfigNoticeKind } from './notices';

@@ -13,12 +13,14 @@ import {
 import { defaultConfig } from './defaults/default-config';
 import { generateId } from './utils/generateId';
 import { logger } from './utils/logger';
+import { pushNotice, resolveNotices } from './notices';
 import { RootConfigSchema } from './zod-types';
 
 export const STORAGE_KEY = 'overline-zebar-config';
 const BACKUP_KEY = 'overline-zebar-config-backup';
 const CORRUPT_KEY = 'overline-zebar-config-corrupted';
 const selfId = crypto.randomUUID();
+const pendingRepairs = new Set<string>();
 
 function writeStorage(key: string, value: string): boolean {
   try {
@@ -26,6 +28,13 @@ function writeStorage(key: string, value: string): boolean {
     return true;
   } catch (e) {
     logger.error('Failed to write to localStorage', key, e);
+    if (key === STORAGE_KEY) {
+      pushNotice(
+        'save-failed',
+        'storage',
+        "Your last change couldn't be saved because local storage is full or unavailable. It will be lost when the widget restarts."
+      );
+    }
     return false;
   }
 }
@@ -170,14 +179,73 @@ function mergeSlice(
   return changed;
 }
 
+function valueAt(source: unknown, path: string[]): unknown {
+  let node: unknown = source;
+  for (const segment of path) {
+    if (node === null || typeof node !== 'object') return undefined;
+    node = (node as Record<string, unknown>)[segment];
+  }
+  return node;
+}
+
+function repairPath(
+  target: Record<string, unknown>,
+  next: unknown,
+  path: string[]
+): boolean {
+  for (let depth = path.length - 1; depth > 0; depth -= 1) {
+    const prefix = path.slice(0, depth);
+    const replacement = valueAt(next, prefix);
+    if (!Array.isArray(replacement)) continue;
+    const parent = valueAt(target, prefix.slice(0, -1));
+    const key = prefix[prefix.length - 1];
+    if (!isPlainObject(parent) || key === undefined) return false;
+    if (fastDeepEqual(valueAt(target, prefix), replacement)) return false;
+    parent[key] = cloneConfig(replacement);
+    return true;
+  }
+  const parent = valueAt(target, path.slice(0, -1));
+  const key = path[path.length - 1];
+  if (!isPlainObject(parent) || key === undefined) return false;
+  const replacement = valueAt(next, path);
+  if (fastDeepEqual(parent[key], replacement)) return false;
+  parent[key] = cloneConfig(replacement);
+  return true;
+}
+
+function applyRepairs(stored: RootConfig, next: ConfigStore): boolean {
+  let changed = false;
+  for (const path of pendingRepairs) {
+    changed =
+      repairPath(
+        stored as unknown as Record<string, unknown>,
+        next,
+        path.split('.')
+      ) || changed;
+  }
+  return changed;
+}
+
+function settleRepairs(saved: boolean, repairsPending: boolean) {
+  if (!saved || !repairsPending) return;
+  pendingRepairs.clear();
+  resolveNotices(['reset-paths']);
+}
+
 function persistPatch(previous: ConfigStore, next: ConfigStore): boolean {
   const raw = localStorage.getItem(STORAGE_KEY);
   const stored = parseJsonSafe(raw);
   if (!isDataConfig(stored)) {
-    return persistConfig(stateData(next));
+    const saved = persistConfig(stateData(next));
+    if (saved) {
+      pendingRepairs.clear();
+      resolveNotices(['reset-paths', 'save-failed']);
+    }
+    return saved;
   }
 
   const storedIsDefault = fastDeepEqual(stored, defaultConfig);
+  const repairsPending = pendingRepairs.size > 0;
   let changed = false;
   if (stored.version !== next.version) {
     stored.version = next.version;
@@ -186,7 +254,11 @@ function persistPatch(previous: ConfigStore, next: ConfigStore): boolean {
   changed = mergeSlice(stored.app, previous.app, next.app) || changed;
   changed =
     mergeSlice(stored.widgets, previous.widgets, next.widgets) || changed;
-  if (!changed) return true;
+  if (repairsPending) changed = applyRepairs(stored, next) || changed;
+  if (!changed) {
+    settleRepairs(true, repairsPending);
+    return true;
+  }
 
   if (!storedIsDefault && fastDeepEqual(stored, defaultConfig)) {
     if (!localStorage.getItem(BACKUP_KEY)) {
@@ -194,7 +266,10 @@ function persistPatch(previous: ConfigStore, next: ConfigStore): boolean {
       writeStorage(BACKUP_KEY, raw as string);
     }
   }
-  return writeStorage(STORAGE_KEY, JSON.stringify(stored));
+  const saved = writeStorage(STORAGE_KEY, JSON.stringify(stored));
+  settleRepairs(saved, repairsPending);
+  if (saved) resolveNotices(['save-failed']);
+  return saved;
 }
 
 export function cloneConfig<T>(value: T): T {
@@ -311,10 +386,22 @@ export function hydrateRootConfig(): { config: RootConfig; persist: boolean } {
     logger.error(
       'Running with default config in memory only; storage left untouched. Restore via config management import.'
     );
+    pushNotice('defaults-in-memory', 'storage', DEFAULTS_IN_MEMORY_MESSAGE);
     return { config: defaultConfig, persist: false };
   }
 
   return hydrateFromRaw(loadedRaw);
+}
+
+const DEFAULTS_IN_MEMORY_MESSAGE =
+  "Your saved config couldn't be read, so defaults are loaded for now. Nothing has been overwritten. Go to Config Management and import a config file to restore your settings.";
+
+function resetPathsNoticeMessage(paths: string[]): string {
+  const shown = paths.slice(0, 3).join(', ');
+  const more = paths.length > 3 ? ` and ${paths.length - 3} more` : '';
+  return `Reset ${paths.length} invalid setting${
+    paths.length === 1 ? '' : 's'
+  } to defaults: ${shown}${more}. A copy of the original config is kept in local storage.`;
 }
 
 function hydrateFromRaw(stored: string): {
@@ -368,12 +455,21 @@ function hydrateFromRaw(stored: string): {
       writeStorage(CORRUPT_KEY, stored);
     }
     logger.warn('Reset invalid config paths to defaults', stripped.paths);
+    for (const path of stripped.paths) {
+      if (path) pendingRepairs.add(path);
+    }
+    pushNotice(
+      'reset-paths',
+      stripped.paths.join(','),
+      resetPathsNoticeMessage(stripped.paths)
+    );
     return { config: second.data, persist: didBackfill };
   } catch (e) {
     logger.error('Failed to parse config, using defaults in memory', e);
     if (!localStorage.getItem(CORRUPT_KEY)) {
       writeStorage(CORRUPT_KEY, stored);
     }
+    pushNotice('defaults-in-memory', 'storage', DEFAULTS_IN_MEMORY_MESSAGE);
     return { config: defaultConfig, persist: false };
   }
 }
@@ -397,6 +493,7 @@ const persistGate =
 function createConfigActions(set: Parameters<ConfigCreator>[0]): ConfigActions {
   return {
     replaceConfig: (config) => {
+      resolveNotices(['reset-paths', 'defaults-in-memory']);
       set((draft) => {
         draft.version = config.version;
         draft.app = cloneConfig(config.app);
