@@ -29,6 +29,10 @@ export function ConfigManagement() {
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
+    setFeedback({
+      type: 'success',
+      message: 'Configuration saved to your Downloads folder.',
+    });
   };
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
