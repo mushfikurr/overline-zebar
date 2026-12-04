@@ -9,6 +9,12 @@ export default {
   resolve: {
     alias: [
       {
+        find: /^@overline-zebar\/ui$/,
+        replacement: fileURLToPath(
+          new URL('../ui/src/index.ts', import.meta.url)
+        ),
+      },
+      {
         find: /^zebar$/,
         replacement: fileURLToPath(
           new URL('./tests/mocks/zebar.ts', import.meta.url)
