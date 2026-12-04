@@ -16,6 +16,7 @@ export { useThemes } from './hooks/useThemes';
 export { useSystemThemeSync } from './hooks/useSystemThemeSync';
 export { generateThemeFromColor } from './utils/theme-generator';
 export { generateId } from './utils/generateId';
+export { isValidWebSocketUri } from './utils/validateWebSocketUri';
 export type {
   AllWidgetSettings,
   AppSettings,
