@@ -175,20 +175,24 @@ export default function SystemStatsTab() {
             <FieldTitle>Location Override</FieldTitle>
             <FieldInput>
               <div className="grid grid-cols-2 gap-3">
-                <CoordinateInput
-                  placeholder="Latitude"
-                  value={weatherLatitude}
-                  onChange={setWeatherLatitude}
-                  min={-90}
-                  max={90}
-                />
-                <CoordinateInput
-                  placeholder="Longitude"
-                  value={weatherLongitude}
-                  onChange={setWeatherLongitude}
-                  min={-180}
-                  max={180}
-                />
+                <div>
+                  <CoordinateInput
+                    placeholder="Latitude"
+                    value={weatherLatitude}
+                    onChange={setWeatherLatitude}
+                    min={-90}
+                    max={90}
+                  />
+                </div>
+                <div>
+                  <CoordinateInput
+                    placeholder="Longitude"
+                    value={weatherLongitude}
+                    onChange={setWeatherLongitude}
+                    min={-180}
+                    max={180}
+                  />
+                </div>
               </div>
             </FieldInput>
             <FieldDescription>

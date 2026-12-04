@@ -1,4 +1,4 @@
-import { Input } from '@overline-zebar/ui';
+import { FieldError, Input, useFieldAria } from '@overline-zebar/ui';
 import React, { useState, useEffect, useRef } from 'react';
 import { useDebounce } from 'use-debounce';
 
@@ -68,14 +68,24 @@ export function NumberInput({
     }
   };
 
+  const text = internalValue;
+  const numericValue = parseInt(text, 10);
+  const errorMessage =
+    text !== '' && isNaN(numericValue) ? 'Enter a whole number' : null;
+  const { errorId, aria } = useFieldAria(errorMessage);
+
   return (
-    <Input
-      {...props}
-      type="number"
-      value={internalValue}
-      className="h-full"
-      onChange={handleInputChange}
-      onBlur={handleBlur}
-    />
+    <>
+      <Input
+        {...props}
+        type="number"
+        value={internalValue}
+        className="h-full"
+        {...aria}
+        onChange={handleInputChange}
+        onBlur={handleBlur}
+      />
+      {errorMessage && <FieldError id={errorId}>{errorMessage}</FieldError>}
+    </>
   );
 }

@@ -1,7 +1,9 @@
 import React from 'react';
 import { cn } from '../../utils/cn';
-import { AlertTriangle, Undo2 } from 'lucide-react';
+import { AlertTriangle, CircleAlert, Undo2 } from 'lucide-react';
 import { Button } from '../button';
+
+const FieldDescriptionContext = React.createContext<string | null>(null);
 
 interface FormFieldProps extends React.HTMLAttributes<HTMLDivElement> {
   children: React.ReactNode;
@@ -36,6 +38,8 @@ export function FormField({
       (child.type as React.FunctionComponent).displayName === 'FieldDescription'
   );
 
+  const descriptionId = `${React.useId()}-description`;
+
   const showReset = onReset != null && isDefault === false;
   const resetButton = showReset && (
     <FieldReset
@@ -45,30 +49,34 @@ export function FormField({
   );
 
   return (
-    <div className={cn(className, !isSwitch && 'space-y-3')} {...props}>
-      {isSwitch ? (
-        <div className={cn('flex gap-4', !description && 'items-center')}>
-          {input}
-          <div className="space-y-1.5">
+    <FieldDescriptionContext.Provider
+      value={description ? descriptionId : null}
+    >
+      <div className={cn(className, !isSwitch && 'space-y-3')} {...props}>
+        {isSwitch ? (
+          <div className={cn('flex gap-4', !description && 'items-center')}>
+            {input}
+            <div className="space-y-1.5">
+              <div className="relative w-fit">
+                <h1 className="leading-none">{title}</h1>
+                {resetButton}
+              </div>
+              {description}
+            </div>
+          </div>
+        ) : showReset && title ? (
+          <>
             <div className="relative w-fit">
-              <h1 className="leading-none">{title}</h1>
+              {title}
               {resetButton}
             </div>
-            {description}
-          </div>
-        </div>
-      ) : showReset && title ? (
-        <>
-          <div className="relative w-fit">
-            {title}
-            {resetButton}
-          </div>
-          {childrenArray.filter((child) => child !== title)}
-        </>
-      ) : (
-        children
-      )}
-    </div>
+            {childrenArray.filter((child) => child !== title)}
+          </>
+        ) : (
+          children
+        )}
+      </div>
+    </FieldDescriptionContext.Provider>
   );
 }
 
@@ -132,6 +140,8 @@ export function FieldDescription({
   warning,
   ...props
 }: FieldDescriptionProps) {
+  const descriptionId = React.useContext(FieldDescriptionContext);
+
   return (
     <div className={cn('text-text-muted space-y-1', className)} {...props}>
       {warning && (
@@ -140,8 +150,52 @@ export function FieldDescription({
           Only amend if you know what you are doing
         </span>
       )}
-      <p>{children}</p>
+      <p id={descriptionId ?? undefined}>{children}</p>
     </div>
   );
 }
 FieldDescription.displayName = 'FieldDescription';
+
+interface FieldErrorProps extends React.HTMLAttributes<HTMLParagraphElement> {
+  id: string;
+  children: React.ReactNode;
+}
+
+export function FieldError({
+  id,
+  children,
+  className,
+  ...props
+}: FieldErrorProps) {
+  return (
+    <p
+      id={id}
+      role="alert"
+      className={cn(
+        'mt-1.5 flex items-start gap-1.5 text-sm text-danger',
+        className
+      )}
+      {...props}
+    >
+      <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+      {children}
+    </p>
+  );
+}
+FieldError.displayName = 'FieldError';
+
+export function useFieldAria(message?: string | null) {
+  const descriptionId = React.useContext(FieldDescriptionContext);
+  const errorId = React.useId();
+  const invalid = Boolean(message);
+  return {
+    errorId,
+    aria: {
+      'aria-invalid': invalid || undefined,
+      'aria-errormessage': invalid ? errorId : undefined,
+      'aria-describedby':
+        [descriptionId, invalid ? errorId : null].filter(Boolean).join(' ') ||
+        undefined,
+    },
+  };
+}

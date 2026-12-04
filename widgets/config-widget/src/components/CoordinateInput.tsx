@@ -1,4 +1,4 @@
-import { Input } from '@overline-zebar/ui';
+import { FieldError, Input, useFieldAria } from '@overline-zebar/ui';
 import React, { useState, useEffect, useRef } from 'react';
 import { useDebounce } from 'use-debounce';
 
@@ -91,17 +91,25 @@ export function CoordinateInput({
     }
   };
 
-  const invalid = internalValue !== '' && parse(internalValue) === null;
+  const incomplete = /^[-+.]*$/.test(internalValue);
+  const errorMessage =
+    !incomplete && parse(internalValue) === null
+      ? `Enter a number between ${min} and ${max}`
+      : null;
+  const { errorId, aria } = useFieldAria(errorMessage);
 
   return (
-    <Input
-      {...props}
-      type="text"
-      inputMode="decimal"
-      aria-invalid={invalid || undefined}
-      value={internalValue}
-      onChange={handleInputChange}
-      onBlur={handleBlur}
-    />
+    <>
+      <Input
+        {...props}
+        type="text"
+        inputMode="decimal"
+        {...aria}
+        value={internalValue}
+        onChange={handleInputChange}
+        onBlur={handleBlur}
+      />
+      {errorMessage && <FieldError id={errorId}>{errorMessage}</FieldError>}
+    </>
   );
 }

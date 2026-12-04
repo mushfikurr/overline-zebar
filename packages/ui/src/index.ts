@@ -41,8 +41,10 @@ export {
   FieldInput,
   FieldDescription,
   FieldReset,
+  FieldError,
   AppFormField,
   WidgetFormField,
+  useFieldAria,
 } from './components/form-field';
 export { Tabs, TabsTrigger, TabsList, TabsContent } from './components/tabs';
 export { ColorPicker } from './components/color-picker';
