@@ -20,12 +20,13 @@
     "babel-plugin-react-compiler": "^19.1.0-rc.2",
     "clsx": "^2.1.1",
     "dotenv": "^16.4.7",
-    "motion": "^12.23.9",
     "lucide-react": "^0.460.0",
+    "motion": "^12.23.9",
     "react": "catalog:",
     "react-compiler-runtime": "catalog:",
     "react-dom": "catalog:",
     "react-use-measure": "^2.1.1",
+    "sonner": "^2.0.8",
     "tailwind-merge": "^2.5.4",
     "wouter": "^3.7.1",
     "zebar": "catalog:"
@@ -36,7 +37,6 @@
     "@types/node": "^22.10.5",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
-    "typescript-eslint": "^8.0.0",
     "@vitejs/plugin-react": "^4.3.3",
     "autoprefixer": "^10.4.20",
     "eslint": "^9.13.0",
@@ -47,6 +47,7 @@
     "postcss": "catalog:",
     "tailwindcss": "catalog:",
     "typescript": "^5.7.2",
+    "typescript-eslint": "^8.0.0",
     "vite": "^5.4.10",
     "vite-plugin-node": "^4.0.0"
   }

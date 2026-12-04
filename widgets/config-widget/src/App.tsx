@@ -3,6 +3,7 @@ import { useHashLocation } from 'wouter/use-hash-location';
 import TitleBar from './components/TitleBar';
 import Navbar from './components/navbar';
 import { ConfigNotices } from './components/ConfigNotices';
+import { Toaster } from './components/Toaster';
 import AppearanceSettings from './components/pages/AppearanceSettings';
 import { GeneralSettings } from './components/pages/GeneralSettings';
 import { MainSettings } from './components/pages/widgets/main/MainSettings';
@@ -40,6 +41,7 @@ function App() {
             </Switch>
           </div>
         </div>
+        <Toaster />
       </div>
     </Router>
   );
