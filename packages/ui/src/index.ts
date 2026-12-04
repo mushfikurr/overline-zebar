@@ -35,6 +35,7 @@ export { WindowsIcon } from './components/icons/windows';
 export { Navbar, NavbarItem } from './components/navbar';
 export { default as PanelLayout } from './components/panel-layout/PanelLayout';
 export { Input } from './components/input';
+export { ErrorBoundary } from './components/error-boundary/ErrorBoundary';
 export {
   FormField,
   FieldTitle,

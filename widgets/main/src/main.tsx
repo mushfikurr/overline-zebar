@@ -8,6 +8,7 @@ import '@overline-zebar/ui/index.css';
 import '@overline-zebar/ui/theme.css';
 import App from './App';
 import { ConfigEffects } from '@overline-zebar/config';
+import { ErrorBoundary } from '@overline-zebar/ui';
 import tailwind from '../tailwind.config';
 import resolveConfig from 'tailwindcss/resolveConfig';
 
@@ -26,7 +27,9 @@ createRoot(rootElement).render(
     <QueryClientProvider client={queryClient}>
       <ConfigEffects />
       <MotionConfig reducedMotion="user">
-        <App />
+        <ErrorBoundary>
+          <App />
+        </ErrorBoundary>
       </MotionConfig>
     </QueryClientProvider>
   </StrictMode>

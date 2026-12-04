@@ -6,6 +6,7 @@ import '@overline-zebar/ui/index.css';
 import '@overline-zebar/ui/fonts.css';
 import App from './App';
 import { ConfigEffects } from '@overline-zebar/config';
+import { ErrorBoundary } from '@overline-zebar/ui';
 
 const rootElement = document.getElementById('root');
 
@@ -16,6 +17,8 @@ if (!rootElement) {
 createRoot(rootElement).render(
   <StrictMode>
     <ConfigEffects />
-    <App />
+    <ErrorBoundary>
+      <App />
+    </ErrorBoundary>
   </StrictMode>
 );

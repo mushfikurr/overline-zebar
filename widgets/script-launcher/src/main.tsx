@@ -1,4 +1,5 @@
 import { ConfigEffects } from '@overline-zebar/config';
+import { ErrorBoundary } from '@overline-zebar/ui';
 import '@overline-zebar/ui/fonts.css';
 import '@overline-zebar/ui/index.css';
 import '@overline-zebar/ui/theme.css';
@@ -10,6 +11,8 @@ import './index.css';
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <ConfigEffects />
-    <App />
+    <ErrorBoundary>
+      <App />
+    </ErrorBoundary>
   </React.StrictMode>
 );
