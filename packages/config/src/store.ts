@@ -57,7 +57,7 @@ export type ConfigActions = {
     widget: W,
     settings: Partial<WidgetSettingsMap[W]>
   ) => void;
-  addTheme: (theme: Theme) => void;
+  addTheme: (theme: Theme, index?: number) => void;
   updateTheme: (theme: Theme) => void;
   deleteTheme: (themeId: string) => void;
   setWidgetVisibility: (
@@ -523,9 +523,13 @@ function createConfigActions(set: Parameters<ConfigCreator>[0]): ConfigActions {
         };
       });
     },
-    addTheme: (theme) => {
+    addTheme: (theme, index) => {
       set((draft) => {
-        draft.app.themes.push(theme);
+        if (index === undefined) {
+          draft.app.themes.push(theme);
+        } else {
+          draft.app.themes.splice(index, 0, theme);
+        }
       });
     },
     updateTheme: (theme) => {
@@ -587,7 +591,8 @@ export const configActions: ConfigActions = {
     useRootConfigStore.getState().setWidgetSetting(widget, key, value),
   updateWidgetSettings: (widget, settings) =>
     useRootConfigStore.getState().updateWidgetSettings(widget, settings),
-  addTheme: (theme) => useRootConfigStore.getState().addTheme(theme),
+  addTheme: (theme, index) =>
+    useRootConfigStore.getState().addTheme(theme, index),
   updateTheme: (theme) => useRootConfigStore.getState().updateTheme(theme),
   deleteTheme: (themeId) => useRootConfigStore.getState().deleteTheme(themeId),
   setWidgetVisibility: (widget, visible) =>
