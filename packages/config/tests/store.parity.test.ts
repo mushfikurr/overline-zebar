@@ -152,6 +152,38 @@ describe('corrupted config parity', () => {
     expect(localStorage.getItem(STORAGE_KEY)).toBe('{bad json');
   });
 
+  it('replaces an older corrupted copy when healing from backup', async () => {
+    const backupRaw = JSON.stringify(
+      v1Fixture((config) => {
+        config.app.radius = '1rem';
+      })
+    );
+    localStorage.setItem(CORRUPT_KEY, '{older corrupt');
+    localStorage.setItem(BACKUP_KEY, backupRaw);
+    localStorage.setItem(STORAGE_KEY, '{bad json #2');
+
+    const store = await freshStore();
+
+    expect(localStorage.getItem(CORRUPT_KEY)).toBe('{bad json #2');
+    expect(localStorage.getItem(STORAGE_KEY)).toBe(backupRaw);
+    expect(stateData(store).app.radius).toBe('1rem');
+  });
+
+  it('replaces an older corrupted copy when invalid paths are reset', async () => {
+    const raw = JSON.stringify(
+      v1Fixture((config) => {
+        config.app.radius = 42 as unknown as string;
+      })
+    );
+    localStorage.setItem(CORRUPT_KEY, '{older corrupt');
+    localStorage.setItem(STORAGE_KEY, raw);
+
+    await freshStore();
+
+    expect(localStorage.getItem(CORRUPT_KEY)).toBe(raw);
+    expect(localStorage.getItem(STORAGE_KEY)).toBe(raw);
+  });
+
   it('never overwrites garbage storage during hydration even when a backup self-heal ran once', async () => {
     const backupRaw = JSON.stringify(v1Fixture());
     localStorage.setItem(STORAGE_KEY, '{bad json');

@@ -40,6 +40,11 @@ function writeStorage(key: string, value: string): boolean {
   }
 }
 
+function archiveCorrupt(raw: string): void {
+  if (localStorage.getItem(CORRUPT_KEY) === raw) return;
+  writeStorage(CORRUPT_KEY, raw);
+}
+
 export type ConfigActions = {
   replaceConfig: (config: RootConfig) => void;
   setAppSetting: <K extends Exclude<keyof RootConfig['app'], 'themes'>>(
@@ -120,9 +125,7 @@ function persistConfig(config: RootConfig): boolean {
   const previous = localStorage.getItem(STORAGE_KEY);
   const previousParsed = parseJsonSafe(previous);
   if (typeof previous === 'string' && !isDataConfig(previousParsed)) {
-    if (!localStorage.getItem(CORRUPT_KEY)) {
-      writeStorage(CORRUPT_KEY, previous);
-    }
+    archiveCorrupt(previous);
     logger.error('Overwriting corrupted stored config:', previous);
   }
 
@@ -381,9 +384,7 @@ export function hydrateRootConfig(): { config: RootConfig; persist: boolean } {
 
   const loadedRaw = stored;
   if (parseJsonSafe(loadedRaw) === undefined) {
-    if (!localStorage.getItem(CORRUPT_KEY)) {
-      writeStorage(CORRUPT_KEY, loadedRaw);
-    }
+    archiveCorrupt(loadedRaw);
     logger.error('Stored config is corrupt, archived to', CORRUPT_KEY);
     const backupRaw = localStorage.getItem(BACKUP_KEY);
     if (backupRaw && parseJsonSafe(backupRaw) !== undefined) {
@@ -459,9 +460,7 @@ function hydrateFromRaw(stored: string): {
     const second = RootConfigSchema.safeParse(stripped.config);
     if (!second.success) throw first.error;
 
-    if (!localStorage.getItem(CORRUPT_KEY)) {
-      writeStorage(CORRUPT_KEY, stored);
-    }
+    archiveCorrupt(stored);
     logger.warn('Reset invalid config paths to defaults', stripped.paths);
     for (const path of stripped.paths) {
       if (path) pendingRepairs.add(path);
@@ -474,9 +473,7 @@ function hydrateFromRaw(stored: string): {
     return { config: second.data, persist: didBackfill };
   } catch (e) {
     logger.error('Failed to parse config, using defaults in memory', e);
-    if (!localStorage.getItem(CORRUPT_KEY)) {
-      writeStorage(CORRUPT_KEY, stored);
-    }
+    archiveCorrupt(stored);
     pushNotice('defaults-in-memory', 'storage', DEFAULTS_IN_MEMORY_MESSAGE);
     return { config: defaultConfig, persist: false };
   }
