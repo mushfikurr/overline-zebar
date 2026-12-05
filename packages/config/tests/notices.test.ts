@@ -82,6 +82,22 @@ describe('notices raised from the config store', () => {
     expect(notices[0].kind).toBe('defaults-in-memory');
   });
 
+  it('clears the defaults-in-memory notice once an edit has replaced the unreadable config', async () => {
+    localStorage.setItem(STORAGE_KEY, '{bad json');
+    const storeModule = await freshStoreModule();
+    const noticesModule = await import('../src/notices');
+    const store = storeModule.createRootConfigStore();
+    expect(noticesModule.useConfigNotices.getState().notices).toHaveLength(1);
+
+    store.getState().setAppSetting('radius', '3rem');
+
+    expect(noticesModule.useConfigNotices.getState().notices).toHaveLength(0);
+    const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) as string) as {
+      app: { radius: string };
+    };
+    expect(stored.app.radius).toBe('3rem');
+  });
+
   it('raises one save-failed notice for repeated failed saves', async () => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(v1Fixture()));
     const storeModule = await freshStoreModule();

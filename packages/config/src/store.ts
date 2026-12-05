@@ -246,7 +246,7 @@ function persistPatch(previous: ConfigStore, next: ConfigStore): boolean {
     if (saved) {
       pendingRepairs.clear();
       unsavedBase = null;
-      resolveNotices(['reset-paths', 'save-failed']);
+      resolveNotices(['reset-paths', 'save-failed', 'defaults-in-memory']);
     } else {
       unsavedBase ??= stateData(previous);
     }
