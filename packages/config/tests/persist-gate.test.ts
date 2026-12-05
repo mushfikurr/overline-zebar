@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   BACKUP_KEY,
+  CORRUPT_KEY,
   STORAGE_KEY,
   defaultConfigSnapshot,
   flush,
@@ -73,6 +74,42 @@ describe('persist gate protections', () => {
     };
     expect(after.widgets.main.marginX).toBe(42);
     expect(after.widgets.main.marginY).toBe(7);
+  });
+
+  it('replaces a stored document whose app or widgets is not an object instead of throwing', async () => {
+    const malformed = JSON.stringify({
+      version: 1,
+      app: null,
+      widgets: {},
+    });
+    localStorage.setItem(STORAGE_KEY, malformed);
+    const store = (await freshStoreModule()).createRootConfigStore();
+
+    expect(() =>
+      store.getState().setAppSetting('radius', '5rem')
+    ).not.toThrow();
+
+    const after = JSON.parse(localStorage.getItem(STORAGE_KEY) as string) as {
+      app: { radius: string };
+    };
+    expect(after.app.radius).toBe('5rem');
+    expect(localStorage.getItem(CORRUPT_KEY)).toBe(malformed);
+  });
+
+  it('lets an import replace a stored document whose app is not an object', async () => {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ version: 1, app: null, widgets: {} })
+    );
+    const store = (await freshStoreModule()).createRootConfigStore();
+
+    expect(() =>
+      store.getState().replaceConfig(cloneConfig(defaultConfigSnapshot))
+    ).not.toThrow();
+
+    expect(localStorage.getItem(STORAGE_KEY)).toBe(
+      JSON.stringify(defaultConfigSnapshot)
+    );
   });
 });
 

@@ -81,11 +81,10 @@ function parseJsonSafe(raw: unknown): unknown {
 
 function isDataConfig(value: unknown): value is RootConfig {
   return (
-    typeof value === 'object' &&
-    value !== null &&
+    isPlainObject(value) &&
     'version' in value &&
-    'app' in value &&
-    'widgets' in value
+    isPlainObject(value.app) &&
+    isPlainObject(value.widgets)
   );
 }
 
@@ -119,7 +118,7 @@ function persistConfig(config: RootConfig): boolean {
 
   const previous = localStorage.getItem(STORAGE_KEY);
   const previousParsed = parseJsonSafe(previous);
-  if (previousParsed === undefined && typeof previous === 'string') {
+  if (typeof previous === 'string' && !isDataConfig(previousParsed)) {
     if (!localStorage.getItem(CORRUPT_KEY)) {
       writeStorage(CORRUPT_KEY, previous);
     }
