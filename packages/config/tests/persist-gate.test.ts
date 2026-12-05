@@ -34,6 +34,31 @@ describe('persist gate protections', () => {
     );
   });
 
+  it('replaces an older backup with the config being overwritten', async () => {
+    const userRaw = JSON.stringify(
+      v1Fixture((config) => {
+        config.app.radius = '7rem';
+      })
+    );
+    localStorage.setItem(STORAGE_KEY, userRaw);
+    localStorage.setItem(
+      BACKUP_KEY,
+      JSON.stringify(
+        v1Fixture((config) => {
+          config.app.radius = '1rem';
+        })
+      )
+    );
+    const store = (await freshStoreModule()).createRootConfigStore();
+
+    store.getState().replaceConfig(cloneConfig(defaultConfigSnapshot));
+
+    expect(localStorage.getItem(BACKUP_KEY)).toBe(userRaw);
+    expect(localStorage.getItem(STORAGE_KEY)).toBe(
+      JSON.stringify(defaultConfigSnapshot)
+    );
+  });
+
   it('never archives when the stored config already equals defaults', async () => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(defaultConfigSnapshot));
     const store = (await freshStoreModule()).createRootConfigStore();

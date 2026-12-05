@@ -131,12 +131,10 @@ function persistConfig(config: RootConfig): boolean {
     !fastDeepEqual(previousParsed, defaultConfig) &&
     fastDeepEqual(config, defaultConfig)
   ) {
-    if (!localStorage.getItem(BACKUP_KEY)) {
-      logger.warn(
-        'Overwriting valid user config with defaults; archiving previous config'
-      );
-      writeStorage(BACKUP_KEY, previous as string);
-    }
+    logger.warn(
+      'Overwriting valid user config with defaults; archiving previous config'
+    );
+    writeStorage(BACKUP_KEY, previous as string);
   }
 
   return writeStorage(STORAGE_KEY, raw);
@@ -268,10 +266,8 @@ function persistPatch(previous: ConfigStore, next: ConfigStore): boolean {
   }
 
   if (!storedIsDefault && fastDeepEqual(stored, defaultConfig)) {
-    if (!localStorage.getItem(BACKUP_KEY)) {
-      logger.warn('Overwriting valid user config with defaults; archiving');
-      writeStorage(BACKUP_KEY, raw as string);
-    }
+    logger.warn('Overwriting valid user config with defaults; archiving');
+    writeStorage(BACKUP_KEY, raw as string);
   }
   const saved = writeStorage(STORAGE_KEY, JSON.stringify(stored));
   settleRepairs(saved, repairsPending);
