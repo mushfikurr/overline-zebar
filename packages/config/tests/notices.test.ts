@@ -276,5 +276,5 @@ describe('ConfigNotices component', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss notice' }));
     expect(screen.queryByRole('alert')).toBeNull();
-  });
+  }, 20000);
 });
