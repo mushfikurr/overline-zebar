@@ -184,6 +184,47 @@ describe('corrupted config parity', () => {
     expect(localStorage.getItem(STORAGE_KEY)).toBe(raw);
   });
 
+  it('drops only the bad theme element and keeps every other setting', async () => {
+    const fixture = v1Fixture((config) => {
+      config.app.radius = '7rem';
+      (config.app.themes as unknown[]).push(null);
+    });
+    const raw = JSON.stringify(fixture);
+    localStorage.setItem(STORAGE_KEY, raw);
+
+    const storeModule = await freshStoreModule();
+    const store = storeModule.createRootConfigStore();
+    const noticesModule = await import('../src/notices');
+
+    expect(store.getState().app.radius).toBe('7rem');
+    expect(store.getState().app.themes.map((t) => t.id)).toEqual(
+      defaultConfigSnapshot.app.themes.map((t) => t.id)
+    );
+    const { notices } = noticesModule.useConfigNotices.getState();
+    expect(notices).toHaveLength(1);
+    expect(notices[0].kind).toBe('reset-paths');
+    expect(notices[0].message).toContain('app.themes');
+    expect(localStorage.getItem(CORRUPT_KEY)).toBe(raw);
+
+    store.getState().setAppSetting('radius', '2rem');
+    const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) as string) as {
+      app: { themes: unknown[] };
+    };
+    expect(stored.app.themes).not.toContain(null);
+  });
+
+  it('loads the rest of the config when themes is not an array', async () => {
+    const fixture = v1Fixture((config) => {
+      config.app.radius = '7rem';
+    });
+    (fixture.app as Record<string, unknown>).themes = 'oops';
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(fixture));
+
+    const store = await freshStore();
+
+    expect(store.getState().app.radius).toBe('7rem');
+  });
+
   it('never overwrites garbage storage during hydration even when a backup self-heal ran once', async () => {
     const backupRaw = JSON.stringify(v1Fixture());
     localStorage.setItem(STORAGE_KEY, '{bad json');

@@ -422,21 +422,20 @@ function hydrateFromRaw(stored: string): {
     logger.log('Successfully parsed config from storage');
 
     let didBackfill = false;
-    if (Array.isArray(parsed.app?.themes)) {
-      parsed.app.themes.forEach((theme) => {
-        if (!theme.id) {
-          theme.id = generateId();
-          didBackfill = true;
-          logger.log(`Generated new ID for theme: ${theme.name}`);
-        }
-      });
+    const rawThemes: unknown = parsed.app?.themes;
+    const storedThemes: unknown[] = Array.isArray(rawThemes) ? rawThemes : [];
+    for (const theme of storedThemes) {
+      if (!isPlainObject(theme) || theme.id) continue;
+      theme.id = generateId();
+      didBackfill = true;
+      logger.log(`Generated new ID for theme: ${theme.name}`);
     }
 
     const presetIds = new Set(
       defaultConfig.app.themes.map((theme) => theme.id)
     );
-    const userThemes = (parsed.app?.themes ?? []).filter(
-      (theme) => !presetIds.has(theme.id)
+    const userThemes = storedThemes.filter(
+      (theme) => !(isPlainObject(theme) && presetIds.has(theme.id as string))
     );
     const input = {
       ...parsed,
