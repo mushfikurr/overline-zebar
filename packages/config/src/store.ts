@@ -21,6 +21,7 @@ const BACKUP_KEY = 'overline-zebar-config-backup';
 const CORRUPT_KEY = 'overline-zebar-config-corrupted';
 const selfId = crypto.randomUUID();
 const pendingRepairs = new Set<string>();
+let unsavedBase: RootConfig | null = null;
 
 function writeStorage(key: string, value: string): boolean {
   try {
@@ -238,11 +239,15 @@ function persistPatch(previous: ConfigStore, next: ConfigStore): boolean {
     const saved = persistConfig(stateData(next));
     if (saved) {
       pendingRepairs.clear();
+      unsavedBase = null;
       resolveNotices(['reset-paths', 'save-failed']);
+    } else {
+      unsavedBase ??= stateData(previous);
     }
     return saved;
   }
 
+  const base = unsavedBase ?? previous;
   const storedIsDefault = fastDeepEqual(stored, defaultConfig);
   const repairsPending = pendingRepairs.size > 0;
   let changed = false;
@@ -250,12 +255,15 @@ function persistPatch(previous: ConfigStore, next: ConfigStore): boolean {
     stored.version = next.version;
     changed = true;
   }
-  changed = mergeSlice(stored.app, previous.app, next.app) || changed;
-  changed =
-    mergeSlice(stored.widgets, previous.widgets, next.widgets) || changed;
+  changed = mergeSlice(stored.app, base.app, next.app) || changed;
+  changed = mergeSlice(stored.widgets, base.widgets, next.widgets) || changed;
   if (repairsPending) changed = applyRepairs(stored, next) || changed;
   if (!changed) {
     settleRepairs(true, repairsPending);
+    if (unsavedBase) {
+      unsavedBase = null;
+      resolveNotices(['save-failed']);
+    }
     return true;
   }
 
@@ -267,7 +275,12 @@ function persistPatch(previous: ConfigStore, next: ConfigStore): boolean {
   }
   const saved = writeStorage(STORAGE_KEY, JSON.stringify(stored));
   settleRepairs(saved, repairsPending);
-  if (saved) resolveNotices(['save-failed']);
+  if (saved) {
+    unsavedBase = null;
+    resolveNotices(['save-failed']);
+  } else {
+    unsavedBase ??= stateData(previous);
+  }
   return saved;
 }
 
