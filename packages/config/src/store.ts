@@ -164,6 +164,11 @@ function mergeSlice(
       isPlainObject(to[key])
     ) {
       changed = mergeSlice(storedChild, from?.[key], to[key]) || changed;
+    } else if (to[key] === undefined) {
+      if (key in target) {
+        delete target[key];
+        changed = true;
+      }
     } else {
       target[key] = cloneConfig(to[key]);
       changed = true;

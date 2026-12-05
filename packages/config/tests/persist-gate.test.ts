@@ -193,6 +193,30 @@ describe('storage write failures', () => {
   });
 });
 
+describe('settings set to undefined', () => {
+  it('removes the setting from storage instead of throwing', async () => {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify(
+        v1Fixture((config) => {
+          config.widgets['config-widget'].isVisible = true;
+        })
+      )
+    );
+    const store = (await freshStoreModule()).createRootConfigStore();
+
+    expect(() =>
+      store.getState().setWidgetSetting('config-widget', 'isVisible', undefined)
+    ).not.toThrow();
+
+    const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) as string) as {
+      widgets: Record<string, Record<string, unknown>>;
+    };
+    expect(stored.widgets['config-widget']).not.toHaveProperty('isVisible');
+    expect(store.getState().widgets['config-widget'].isVisible).toBeUndefined();
+  });
+});
+
 describe('recovery after a failed save', () => {
   async function storeWithFailedSave() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(v1Fixture()));
