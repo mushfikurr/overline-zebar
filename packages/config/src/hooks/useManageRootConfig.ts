@@ -1,15 +1,28 @@
-import { configService } from '../ConfigService';
+import { type ZodIssue } from 'zod';
+import { cloneConfig, configActions } from '../store';
 import { defaultConfig } from '../defaults/default-config';
 import { RootConfigSchema } from '../zod-types';
-import { useConfigDispatch, useConfigState } from './useConfigContext';
+import { useConfigState } from './useConfig';
+
+const MAX_SHOWN_ISSUES = 3;
+
+function formatValidationIssues(issues: ZodIssue[]): string[] {
+  const described = issues.slice(0, MAX_SHOWN_ISSUES).map((issue) => {
+    const path = issue.path.join('.');
+    return path ? `${path}: ${issue.message}` : issue.message;
+  });
+  const remaining = issues.length - described.length;
+  if (remaining > 0) {
+    described.push(`and ${remaining} more`);
+  }
+  return described;
+}
 
 export function useManageRootConfig() {
-  const dispatch = useConfigDispatch();
   const state = useConfigState();
 
   const resetConfig = () => {
-    configService.saveConfig(defaultConfig);
-    dispatch({ type: 'LOAD_CONFIG', config: defaultConfig });
+    configActions.replaceConfig(cloneConfig(defaultConfig));
   };
 
   const exportConfig = () => {
@@ -21,18 +34,22 @@ export function useManageRootConfig() {
       const parsed = JSON.parse(jsonString);
       const validationResult = RootConfigSchema.safeParse(parsed);
       if (validationResult.success) {
-        configService.saveConfig(validationResult.data);
-        dispatch({ type: 'LOAD_CONFIG', config: validationResult.data });
-        return { success: true };
+        configActions.replaceConfig(cloneConfig(validationResult.data));
+        return { success: true } as const;
       } else {
         console.error('Config validation error:', validationResult.error);
-        return { success: false, error: validationResult.error };
+        return {
+          success: false,
+          error: formatValidationIssues(validationResult.error.issues),
+        };
       }
     } catch (error: unknown) {
       console.error('Error parsing config file:', error);
       return {
         success: false,
-        error: error instanceof Error ? error : new Error(String(error)),
+        error: [
+          "This file isn't valid JSON. Make sure it's a configuration file exported from this app.",
+        ],
       };
     }
   };

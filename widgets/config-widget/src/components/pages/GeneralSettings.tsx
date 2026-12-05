@@ -4,11 +4,11 @@ import {
   FieldDescription,
   FieldInput,
   FieldTitle,
-  Input,
   Switch,
 } from '@overline-zebar/ui';
 import SettingsPage from '../SettingsPage';
 import { Separator } from '../common/Separator';
+import { WebSocketUriInput } from '../WebSocketUriInput';
 
 export function GeneralSettings() {
   const [useAutoTiling, setUseAutoTiling] = useAppSetting('useAutoTiling');
@@ -37,10 +37,10 @@ export function GeneralSettings() {
         <AppFormField setting="zebarWebsocketUri">
           <FieldTitle>Zebar WebSocket URI</FieldTitle>
           <FieldInput>
-            <Input
+            <WebSocketUriInput
               placeholder="e.g., ws://localhost:6123"
               value={websocketUri}
-              onChange={(e) => setWebsocketUri(e.target.value)}
+              onChange={setWebsocketUri}
             />
           </FieldInput>
           <FieldDescription warning>

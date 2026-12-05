@@ -1,8 +1,10 @@
 import {
+  configActions,
   defaultConfig,
   useAppSetting,
   useThemes,
 } from '@overline-zebar/config';
+import { toast } from '../toast';
 import {
   AppFormField,
   Button,
@@ -72,6 +74,25 @@ export function ThemePicker() {
     }
   };
 
+  const handleRemove = (themeId: string) => {
+    const index = themes.findIndex((t) => t.id === themeId);
+    const theme = themes[index];
+    if (!theme) return;
+    const wasActive = activeTheme?.id === themeId;
+    deleteTheme(themeId);
+    toast(`Deleted "${theme.name}"`, {
+      action: {
+        label: 'Undo',
+        onClick: () => {
+          configActions.addTheme(theme, index);
+          if (wasActive) {
+            configActions.setAppSetting('currentThemeId', themeId);
+          }
+        },
+      },
+    });
+  };
+
   const editorTheme =
     editorTarget?.themeId != null
       ? (themes.find((theme) => theme.id === editorTarget.themeId) ?? null)
@@ -121,7 +142,7 @@ export function ThemePicker() {
                 : () => setEditorTarget({ themeId: theme.id })
             }
             onRemove={
-              isDefault(theme.id) ? undefined : () => deleteTheme(theme.id)
+              isDefault(theme.id) ? undefined : () => handleRemove(theme.id)
             }
           />
         ))}

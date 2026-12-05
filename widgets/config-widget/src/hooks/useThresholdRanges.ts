@@ -139,7 +139,11 @@ export function useThresholdRanges(
         .map((option) => option.value)
         .find((color) => !neighborColors.includes(color)) ?? '--text';
     commit(
-      [...ranges.slice(0, index + 1), { id: generateId(), labelColor }],
+      [
+        ...ranges.slice(0, index + 1),
+        { id: generateId(), labelColor },
+        ...ranges.slice(index + 1),
+      ],
       [...stops.slice(0, index + 1), midpoint, ...stops.slice(index + 1)]
     );
   };

@@ -14,7 +14,10 @@ export const LabelColorSchema = z.union([
   z.literal('--text'),
 ]);
 
-export const BaseWidgetSettingsSchema = z.object({});
+export const BaseWidgetSettingsSchema = z.object({
+  isVisible: z.boolean().optional(),
+  alwaysOn: z.boolean().optional(),
+});
 
 export const ThresholdSchema = z.object({
   id: z.string(),
@@ -24,11 +27,11 @@ export const ThresholdSchema = z.object({
 });
 
 export const AppSettingsSchema = z.object({
-  useAutoTiling: z.boolean(),
-  zebarWebsocketUri: z.string(),
+  useAutoTiling: z.boolean().default(false),
+  zebarWebsocketUri: z.string().default('ws://localhost:6123'),
   themes: z.array(ThemeSchema),
-  currentThemeId: z.string(),
-  radius: z.string(),
+  currentThemeId: z.string().default('default'),
+  radius: z.string().default('0.5rem'),
   windowEffect: z.string().default('none'),
   fontFamily: z.string().default('Geist Mono'),
   systemThemeSync: z.boolean().default(false),
@@ -45,7 +48,12 @@ export const ProviderSettingsSchema = z.object({
 
 export const MainWidgetSettingsSchema = BaseWidgetSettingsSchema.extend({
   mediaMaxWidth: z.string().default('400'),
-  weatherThresholds: z.array(ThresholdSchema).default([]),
+  weatherThresholds: z.array(ThresholdSchema).default([
+    { id: 'weather-1', min: -40, max: 0, labelColor: '--danger' },
+    { id: 'weather-2', min: 0, max: 15, labelColor: '--text' },
+    { id: 'weather-3', min: 15, max: 25, labelColor: '--warning' },
+    { id: 'weather-4', min: 25, max: 60, labelColor: '--danger' },
+  ]),
   weatherUnit: z
     .union([z.literal('celsius'), z.literal('fahrenheit')])
     .default('celsius'),
@@ -60,8 +68,16 @@ export const MainWidgetSettingsSchema = BaseWidgetSettingsSchema.extend({
   timeFormat: z.string().default('EEE d MMM t'),
   timeLocale: z.string().default('en-GB'),
   providers: ProviderSettingsSchema.default({}),
-  systemStatThresholds: z.array(ThresholdSchema).default([]),
-  batteryThresholds: z.array(ThresholdSchema).default([]),
+  systemStatThresholds: z.array(ThresholdSchema).default([
+    { id: 'stat-1', min: 0, max: 70, labelColor: '--text' },
+    { id: 'stat-2', min: 70, max: 85, labelColor: '--warning' },
+    { id: 'stat-3', min: 85, max: 100, labelColor: '--danger' },
+  ]),
+  batteryThresholds: z.array(ThresholdSchema).default([
+    { id: 'battery-1', min: 0, max: 20, labelColor: '--danger' },
+    { id: 'battery-2', min: 20, max: 60, labelColor: '--warning' },
+    { id: 'battery-3', min: 60, max: 100, labelColor: '--text' },
+  ]),
   useInlineStats: z.boolean().default(false),
 });
 
@@ -75,17 +91,17 @@ export const LauncherCommandSchema = z.object({
 
 export const ScriptLauncherWidgetSettingsSchema =
   BaseWidgetSettingsSchema.extend({
-    applications: z.array(LauncherCommandSchema),
+    applications: z.array(LauncherCommandSchema).default([]),
   });
 
 export const AllWidgetSettingsSchema = z.object({
-  main: MainWidgetSettingsSchema,
-  'script-launcher': ScriptLauncherWidgetSettingsSchema,
-  'config-widget': z.object({}),
+  main: MainWidgetSettingsSchema.default({}),
+  'script-launcher': ScriptLauncherWidgetSettingsSchema.default({}),
+  'config-widget': BaseWidgetSettingsSchema.default({}),
 });
 
 export const RootConfigSchema = z.object({
-  version: z.number(),
+  version: z.number().default(1),
   app: AppSettingsSchema,
-  widgets: AllWidgetSettingsSchema.partial(),
+  widgets: AllWidgetSettingsSchema.default({}),
 });

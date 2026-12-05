@@ -1,7 +1,7 @@
 import { Event } from '@tauri-apps/api/event';
 import { useEffect } from 'react';
 import * as zebar from 'zebar';
-import { Dispatch } from '../../ConfigReducer';
+import { ConfigActions } from '../../store';
 import { AllWidgetSettings } from '../../types';
 import { logger } from '../../utils/logger';
 import { listenForAlwaysOnEvents } from '../callbacks/window-events';
@@ -18,7 +18,7 @@ export function useAlwaysOnIpc(
   widgetName: keyof AllWidgetSettings,
   isAlwaysOn: boolean | undefined,
   hideOnBlur: boolean | undefined,
-  dispatch: Dispatch
+  actions: ConfigActions
 ) {
   useEffect(() => {
     if (!isAlwaysOn) return;
@@ -33,7 +33,7 @@ export function useAlwaysOnIpc(
         listenForAlwaysOnEvents(
           widgetName,
           event as Event<WidgetIpcPayload>,
-          dispatch
+          actions
         )
       );
 
@@ -51,5 +51,5 @@ export function useAlwaysOnIpc(
     return () => {
       listeners.forEach((l) => l.then((f) => f()));
     };
-  }, [widgetName, isAlwaysOn, hideOnBlur]);
+  }, [widgetName, isAlwaysOn, hideOnBlur, actions]);
 }

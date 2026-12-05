@@ -7,7 +7,8 @@ import '@overline-zebar/ui/fonts.css';
 import '@overline-zebar/ui/index.css';
 import '@overline-zebar/ui/theme.css';
 import App from './App';
-import { ConfigProvider } from '@overline-zebar/config';
+import { ConfigEffects } from '@overline-zebar/config';
+import { ErrorBoundary } from '@overline-zebar/ui';
 import tailwind from '../tailwind.config';
 import resolveConfig from 'tailwindcss/resolveConfig';
 
@@ -24,11 +25,12 @@ if (!rootElement) {
 createRoot(rootElement).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <ConfigProvider>
-        <MotionConfig reducedMotion="user">
+      <ConfigEffects />
+      <MotionConfig reducedMotion="user">
+        <ErrorBoundary>
           <App />
-        </MotionConfig>
-      </ConfigProvider>
+        </ErrorBoundary>
+      </MotionConfig>
     </QueryClientProvider>
   </StrictMode>
 );

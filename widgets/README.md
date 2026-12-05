@@ -18,24 +18,23 @@ All widgets in this monorepo have access to a set of shared packages that provid
 
 This package is responsible for managing the state of all widgets. It ensures that settings are persisted and can be accessed globally.
 
-#### `ConfigProvider`
+#### `ConfigEffects`
 
-The `ConfigProvider` is a React context provider that should wrap the root of your widget's component tree. It is already included in the `main.tsx` of the `example-widget` boilerplate.
+`ConfigEffects` hosts the side effects that keep a widget in sync with configuration: cross-window config sync, theme-preview listeners, window effects, and applying the active theme's CSS variables to the document. Render it once, as a self-closing sibling of your root component. It is already included in the `main.tsx` of the `example-widget` boilerplate.
 
 ```tsx
 // src/main.tsx
-import { ConfigProvider } from '@overline-zebar/config';
+import { ConfigEffects } from '@overline-zebar/config';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <ConfigProvider>
-      <App />
-    </ConfigProvider>
+    <ConfigEffects />
+    <App />
   </React.StrictMode>
 );
 ```
 
-This provider is essential for the configuration hooks to function correctly.
+The configuration hooks work without it, but without `ConfigEffects` the widget will not pick up changes made in other windows, apply window effects, or have theme variables applied to the document.
 
 #### Global Settings (`useAppSetting`)
 
@@ -57,13 +56,13 @@ function MyComponent() {
 
 The `useWidgetSetting` hook is used for settings that are specific to a single widget. It takes the widget's name as the first argument and the setting name as the second.
 
-When adding a new widget with settings, you need to update **three files**:
+When adding a new widget with settings, you need to update **one file**. Types are inferred from the schema and defaults are declared inline with `.default()`, so there is no type map and no separate defaults file to edit. Extend `BaseWidgetSettingsSchema` so the widget also gets the shared `isVisible` and `alwaysOn` settings, and register it with `.default({})` so a stored config that lacks the widget still resolves to a complete object.
 
 1. **Define the schema** in `packages/config/src/zod-types.ts`:
 
    ```ts
    // Add a new schema
-   export const myNewWidgetSettingsSchema = z.object({
+   export const myNewWidgetSettingsSchema = BaseWidgetSettingsSchema.extend({
      mySetting: z.string().default('default-value'),
    });
 
@@ -71,35 +70,12 @@ When adding a new widget with settings, you need to update **three files**:
    export const AllWidgetSettingsSchema = z.object({
      main: MainWidgetSettingsSchema,
      'script-launcher': ScriptLauncherWidgetSettingsSchema,
-     'config-widget': z.object({}),
-     'my-new-widget': myNewWidgetSettingsSchema, // Add this
+     'config-widget': BaseWidgetSettingsSchema,
+     'my-new-widget': myNewWidgetSettingsSchema.default({}), // Add this
    });
    ```
 
-2. **Add to type map** in `packages/config/src/types.ts`:
-
-   ```ts
-   export type WidgetSettingsMap = {
-     main: MainWidgetSettings;
-     'script-launcher': ScriptLauncherWidgetSettings;
-     'config-widget': Record<string, unknown>;
-     'my-new-widget': z.infer<typeof myNewWidgetSettingsSchema>; // Add this
-   };
-   ```
-
-3. **Add defaults** in `packages/config/src/defaults/default-config.ts`:
-
-   ```ts
-   widgets: {
-     main: { /* ... */ },
-     'script-launcher': { /* ... */ },
-     'my-new-widget': {  // Add this
-       mySetting: 'default-value',
-     },
-   },
-   ```
-
-4. **Use the setting in your widget**:
+2. **Use the setting in your widget**:
 
    ```tsx
    import { useWidgetSetting } from '@overline-zebar/config';

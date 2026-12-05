@@ -1,48 +1,31 @@
+import fastDeepEqual from 'fast-deep-equal/es6/index.js';
+import { shallow } from 'zustand/shallow';
+import { useStoreWithEqualityFn } from 'zustand/traditional';
 import { RootConfig, WidgetSettingsMap } from '../types';
 import { defaultConfig } from '../defaults/default-config';
-import { deepEqual } from '../utils/deep-equal';
-import { useConfigDispatch, useConfigState } from './useConfigContext';
+import {
+  configActions,
+  ConfigStore,
+  stateData,
+  useRootConfigStore,
+} from '../store';
 
-export function useAppSetting<K extends keyof RootConfig['app']>(key: K) {
-  const state = useConfigState();
-  const dispatch = useConfigDispatch();
+export function useConfigSelector<T>(selector: (s: ConfigStore) => T): T {
+  return useStoreWithEqualityFn(useRootConfigStore, selector, fastDeepEqual);
+}
 
-  const value = state.app[key];
+export function useConfigState(): RootConfig {
+  return useStoreWithEqualityFn(useRootConfigStore, stateData, shallow);
+}
+
+export function useAppSetting<
+  K extends Exclude<keyof RootConfig['app'], 'themes'>,
+>(key: K) {
+  const value = useConfigSelector((s) => s.app[key]);
   const [isDefault, reset] = useAppSettingDefaults([key]);
 
-  const setValue = (value: RootConfig['app'][K]) =>
-    dispatch({
-      type: 'SET_APP_SETTING',
-      key: key as
-        | 'useAutoTiling'
-        | 'zebarWebsocketUri'
-        | 'currentThemeId'
-        | 'radius'
-        | 'windowEffect'
-        | 'fontFamily'
-        | 'systemThemeSync'
-        | 'lightThemeId'
-        | 'darkThemeId',
-      value: value as unknown as 'useAutoTiling' extends K
-        ? boolean
-        : 'zebarWebsocketUri' extends K
-          ? string
-          : 'currentThemeId' extends K
-            ? string
-            : 'radius' extends K
-              ? string
-              : 'windowEffect' extends K
-                ? string
-                : 'fontFamily' extends K
-                  ? string
-                  : 'systemThemeSync' extends K
-                    ? boolean
-                    : 'lightThemeId' extends K
-                      ? string | null
-                      : 'darkThemeId' extends K
-                        ? string | null
-                        : never,
-    });
+  const setValue = (v: RootConfig['app'][K]) =>
+    configActions.setAppSetting(key, v);
 
   return [value, setValue, isDefault, reset] as const;
 }
@@ -59,46 +42,26 @@ export function useWidgetSetting<
   boolean,
   () => void,
 ] {
-  const state = useConfigState();
-  const dispatch = useConfigDispatch();
-
-  const widgets = state.widgets as WidgetSettingsMap;
-  const value = (widgets[widgetName] as Record<string, unknown>)?.[
-    key as string
-  ] as WidgetSettingsMap[W][K];
-
+  const value = useConfigSelector((s) => s.widgets[widgetName][key]);
   const [isDefault, reset] = useWidgetSettingDefaults(widgetName, [key]);
 
-  const setValue = (value: WidgetSettingsMap[W][K]) => {
-    dispatch({
-      type: 'SET_WIDGET_SETTING',
-      widget: widgetName,
-      key: key as string,
-      value,
-    });
+  const setValue = (v: WidgetSettingsMap[W][K]) => {
+    configActions.setWidgetSetting(widgetName, key, v);
   };
 
   return [value, setValue, isDefault, reset];
 }
 
 export function useAppSettingDefaults(
-  keys: readonly (keyof RootConfig['app'])[]
+  keys: readonly Exclude<keyof RootConfig['app'], 'themes'>[]
 ): [boolean, () => void] {
-  const state = useConfigState();
-  const dispatch = useConfigDispatch();
-
-  const isDefault = keys.every((key) =>
-    deepEqual(state.app[key], defaultConfig.app[key])
+  const isDefault = useConfigSelector((s) =>
+    keys.every((key) => fastDeepEqual(s.app[key], defaultConfig.app[key]))
   );
 
   const reset = () => {
     for (const key of keys) {
-      dispatch({
-        type: 'SET_APP_SETTING',
-        key: key as Exclude<keyof RootConfig['app'], 'themes'>,
-        value:
-          defaultConfig.app[key as Exclude<keyof RootConfig['app'], 'themes'>],
-      });
+      configActions.setAppSetting(key, defaultConfig.app[key]);
     }
   };
 
@@ -109,28 +72,22 @@ export function useWidgetSettingDefaults<
   W extends keyof WidgetSettingsMap,
   K extends keyof WidgetSettingsMap[W],
 >(widgetName: W, keys: readonly K[]): [boolean, () => void] {
-  const state = useConfigState();
-  const dispatch = useConfigDispatch();
-
-  const widgets = state.widgets as WidgetSettingsMap;
-  const defaultWidgets = defaultConfig.widgets as WidgetSettingsMap;
-  const current = widgets[widgetName] as Record<string, unknown> | undefined;
-  const defaults = defaultWidgets[widgetName] as
-    | Record<string, unknown>
-    | undefined;
-
-  const isDefault = keys.every((key) =>
-    deepEqual(current?.[key as string], defaults?.[key as string])
+  const isDefault = useConfigSelector((s) =>
+    keys.every((key) =>
+      fastDeepEqual(
+        s.widgets[widgetName][key],
+        defaultConfig.widgets[widgetName][key]
+      )
+    )
   );
 
   const reset = () => {
     for (const key of keys) {
-      dispatch({
-        type: 'SET_WIDGET_SETTING',
-        widget: widgetName,
-        key: key as string,
-        value: defaults?.[key as string],
-      });
+      configActions.setWidgetSetting(
+        widgetName,
+        key,
+        defaultConfig.widgets[widgetName][key]
+      );
     }
   };
 

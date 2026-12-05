@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { useAppSetting } from '@overline-zebar/config';
+import { isValidWebSocketUri, useAppSetting } from '@overline-zebar/config';
 
 export const useAutoTiling = () => {
   const queryClient = useQueryClient();
@@ -9,9 +9,16 @@ export const useAutoTiling = () => {
 
   useEffect(() => {
     // Only connect to WebSocket if auto-tiling is enabled
-    if (!shouldUseAutoTiling) return;
+    if (!shouldUseAutoTiling || !isValidWebSocketUri(zebarWebsocketUri)) return;
 
-    const websocket = new WebSocket(zebarWebsocketUri);
+    let websocket: WebSocket;
+
+    try {
+      websocket = new WebSocket(zebarWebsocketUri);
+    } catch (error) {
+      console.error('Failed to open the auto-tiling WebSocket:', error);
+      return;
+    }
 
     websocket.onopen = () => {
       websocket.send('sub -e window_managed');
