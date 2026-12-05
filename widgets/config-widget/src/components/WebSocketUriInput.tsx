@@ -49,7 +49,7 @@ export function WebSocketUriInput({
   }, []);
 
   const handleBlur = () => {
-    if (errorMessage !== null) {
+    if (errorMessage !== null || draft === '') {
       setInternalValue(value);
       return;
     }

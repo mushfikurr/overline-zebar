@@ -96,4 +96,15 @@ describe('WebSocketUriInput', () => {
     expect(screen.queryByRole('alert')).toBeNull();
     expect(commit).not.toHaveBeenCalled();
   });
+
+  it('restores the saved value on blur of an empty draft without committing', () => {
+    const commit = vi.fn();
+    const input = renderUriField(commit);
+
+    fireEvent.change(input, { target: { value: '' } });
+    fireEvent.blur(input);
+
+    expect((input as HTMLInputElement).value).toBe('ws://localhost:6123');
+    expect(commit).not.toHaveBeenCalled();
+  });
 });
